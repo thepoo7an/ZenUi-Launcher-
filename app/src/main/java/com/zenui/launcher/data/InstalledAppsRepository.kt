@@ -5,18 +5,18 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.net.Uri
-import android.os.BatteryManager
 import android.os.Build
 import android.provider.Settings
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import com.zenui.launcher.model.BatteryStatus
+import com.zenui.launcher.model.AppCategory
 import com.zenui.launcher.model.InstalledApp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
@@ -58,18 +58,53 @@ class InstalledAppsRepository(private val context: Context) {
                 val label = info.loadLabel(packageManager)?.toString()?.trim().orEmpty()
                     .ifEmpty { pkg.substringAfterLast('.') }
                 val iconBitmap = runCatching {
-                    drawableToImageBitmap(info.loadIcon(packageManager))
+                    drawableToScaledImageBitmap(info.loadIcon(packageManager))
                 }.getOrNull()
+                val category = detectCategory(info.activityInfo.applicationInfo, pkg, label)
 
                 InstalledApp(
                     packageName = pkg,
                     activityName = activity,
                     originalLabel = label,
+                    category = category,
                     icon = iconBitmap
                 )
             }
             .sortedBy { it.originalLabel.lowercase() }
             .toList()
+    }
+
+    private fun detectCategory(
+        appInfo: ApplicationInfo?,
+        pkg: String,
+        label: String
+    ): AppCategory {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && appInfo != null) {
+            when (appInfo.category) {
+                ApplicationInfo.CATEGORY_GAME -> return AppCategory.GAMES
+                ApplicationInfo.CATEGORY_SOCIAL -> return AppCategory.COMMUNICATION
+                ApplicationInfo.CATEGORY_AUDIO,
+                ApplicationInfo.CATEGORY_VIDEO,
+                ApplicationInfo.CATEGORY_IMAGE -> return AppCategory.MEDIA
+            }
+        }
+        val lower = "$pkg $label".lowercase()
+        return when {
+            lower.contains("phone") || lower.contains("dialer") ||
+                lower.contains("message") || lower.contains("sms") ||
+                lower.contains("mail") || lower.contains("chat") ||
+                lower.contains("contact") || lower.contains("whatsapp") ||
+                lower.contains("telegram") -> AppCategory.COMMUNICATION
+
+            lower.contains("camera") || lower.contains("photo") ||
+                lower.contains("gallery") || lower.contains("music") ||
+                lower.contains("video") || lower.contains("youtube") ||
+                lower.contains("spotify") -> AppCategory.MEDIA
+
+            lower.contains("game") || lower.contains("play.games") -> AppCategory.GAMES
+
+            else -> AppCategory.TOOLS
+        }
     }
 
     fun observePackageChanges(): Flow<Unit> = callbackFlow {
@@ -90,36 +125,6 @@ class InstalledAppsRepository(private val context: Context) {
         } else {
             context.registerReceiver(receiver, filter)
         }
-        awaitClose {
-            runCatching { context.unregisterReceiver(receiver) }
-        }
-    }
-
-    fun observeBatteryStatus(): Flow<BatteryStatus> = callbackFlow {
-        fun parseBattery(intent: Intent?): BatteryStatus {
-            if (intent == null) return BatteryStatus()
-            val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
-            val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
-            val pct = if (level >= 0 && scale > 0) (level * 100) / scale else 100
-            val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
-            val charging = status == BatteryManager.BATTERY_STATUS_CHARGING ||
-                status == BatteryManager.BATTERY_STATUS_FULL
-            return BatteryStatus(percentage = pct.coerceIn(0, 100), isCharging = charging)
-        }
-
-        val receiver = object : BroadcastReceiver() {
-            override fun onReceive(ctx: Context?, intent: Intent?) {
-                trySend(parseBattery(intent))
-            }
-        }
-        val filter = IntentFilter(Intent.ACTION_BATTERY_CHANGED)
-        val stickyIntent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
-        } else {
-            context.registerReceiver(receiver, filter)
-        }
-        trySend(parseBattery(stickyIntent))
-
         awaitClose {
             runCatching { context.unregisterReceiver(receiver) }
         }
@@ -163,12 +168,21 @@ class InstalledAppsRepository(private val context: Context) {
         }
     }
 
-    private fun drawableToImageBitmap(drawable: Drawable): ImageBitmap {
+    /**
+     * Scales app icons to a uniform 96x96px bitmap to keep RAM usage low and scrolling smooth
+     * on devices with 3GB-4GB RAM (e.g. ASUS ZenFone 3 ZE520KL).
+     */
+    private fun drawableToScaledImageBitmap(drawable: Drawable): ImageBitmap {
+        val targetSize = 96
         if (drawable is BitmapDrawable && drawable.bitmap != null) {
-            return drawable.bitmap.asImageBitmap()
+            val src = drawable.bitmap
+            if (src.width <= targetSize && src.height <= targetSize) {
+                return src.asImageBitmap()
+            }
+            val scaled = Bitmap.createScaledBitmap(src, targetSize, targetSize, true)
+            return scaled.asImageBitmap()
         }
-        val size = 96
-        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val bitmap = Bitmap.createBitmap(targetSize, targetSize, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         drawable.setBounds(0, 0, canvas.width, canvas.height)
         drawable.draw(canvas)

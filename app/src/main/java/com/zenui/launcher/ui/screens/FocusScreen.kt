@@ -55,6 +55,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.zenui.launcher.R
+import com.zenui.launcher.model.FocusSessionState
+import com.zenui.launcher.model.ZenStatusBarMode
+import com.zenui.launcher.ui.components.zenTopBarPadding
 import kotlinx.coroutines.delay
 import java.util.Locale
 
@@ -68,6 +71,11 @@ private enum class BreathePhase(val seconds: Int, val labelRes: Int) {
 @Composable
 fun FocusScreen(
     dailyIntention: String,
+    statusBarMode: ZenStatusBarMode,
+    focusState: FocusSessionState,
+    onSelectPreset: (Int) -> Unit,
+    onToggleStartPause: () -> Unit,
+    onResetTimer: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -76,7 +84,7 @@ fun FocusScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .statusBarsPadding()
+            .zenTopBarPadding(statusBarMode)
             .navigationBarsPadding(),
         contentAlignment = Alignment.TopCenter
     ) {
@@ -143,7 +151,13 @@ fun FocusScreen(
             Spacer(modifier = Modifier.height(20.dp))
 
             when (selectedTab) {
-                FocusModeTab.TIMER -> FocusTimerSection(dailyIntention = dailyIntention)
+                FocusModeTab.TIMER -> FocusTimerSection(
+                    dailyIntention = dailyIntention,
+                    focusState = focusState,
+                    onSelectPreset = onSelectPreset,
+                    onToggleStartPause = onToggleStartPause,
+                    onResetTimer = onResetTimer
+                )
                 FocusModeTab.BREATHE -> BreathingGuideSection()
             }
         }
@@ -151,31 +165,26 @@ fun FocusScreen(
 }
 
 @Composable
-private fun FocusTimerSection(dailyIntention: String) {
+private fun FocusTimerSection(
+    dailyIntention: String,
+    focusState: FocusSessionState,
+    onSelectPreset: (Int) -> Unit,
+    onToggleStartPause: () -> Unit,
+    onResetTimer: () -> Unit
+) {
     val presetMinutes = remember { listOf(5, 15, 25, 45) }
-    var selectedMinutes by remember { mutableIntStateOf(15) }
-    var remainingSeconds by remember { mutableIntStateOf(15 * 60) }
-    var isRunning by remember { mutableStateOf(false) }
-    var isCompleted by remember { mutableStateOf(false) }
+    val selectedMinutes = focusState.selectedMinutes
+    val remainingSeconds = focusState.remainingSeconds
+    val isRunning = focusState.isRunning
+    val isCompleted = focusState.isCompleted
 
-    val totalSeconds = selectedMinutes * 60
+    val totalSeconds = focusState.totalSeconds
     val progress = if (totalSeconds > 0) remainingSeconds.toFloat() / totalSeconds.toFloat() else 0f
     val animatedProgress by animateFloatAsState(
         targetValue = progress,
         animationSpec = tween(durationMillis = 450),
         label = "timer_progress"
     )
-
-    LaunchedEffect(isRunning, remainingSeconds) {
-        if (isRunning && remainingSeconds > 0) {
-            delay(1_000L)
-            remainingSeconds -= 1
-            if (remainingSeconds == 0) {
-                isRunning = false
-                isCompleted = true
-            }
-        }
-    }
 
     val mins = remainingSeconds / 60
     val secs = remainingSeconds % 60
@@ -198,12 +207,7 @@ private fun FocusTimerSection(dailyIntention: String) {
             presetMinutes.forEach { preset ->
                 FilterChip(
                     selected = selectedMinutes == preset,
-                    onClick = {
-                        selectedMinutes = preset
-                        remainingSeconds = preset * 60
-                        isRunning = false
-                        isCompleted = false
-                    },
+                    onClick = { onSelectPreset(preset) },
                     label = { Text("${preset}m") },
                     modifier = Modifier.testTag("focus_preset_${preset}m")
                 )
@@ -305,13 +309,7 @@ private fun FocusTimerSection(dailyIntention: String) {
             horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)
         ) {
             Button(
-                onClick = {
-                    if (remainingSeconds == 0) {
-                        remainingSeconds = selectedMinutes * 60
-                        isCompleted = false
-                    }
-                    isRunning = !isRunning
-                },
+                onClick = onToggleStartPause,
                 shape = CircleShape,
                 modifier = Modifier
                     .height(52.dp)
@@ -334,11 +332,7 @@ private fun FocusTimerSection(dailyIntention: String) {
             }
 
             OutlinedButton(
-                onClick = {
-                    isRunning = false
-                    isCompleted = false
-                    remainingSeconds = selectedMinutes * 60
-                },
+                onClick = onResetTimer,
                 shape = CircleShape,
                 modifier = Modifier
                     .height(52.dp)

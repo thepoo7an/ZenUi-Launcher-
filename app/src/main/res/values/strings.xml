@@ -3,27 +3,73 @@
     <string name="app_name">ZenUI Launcher</string>
 
     <!-- Greetings -->
-    <string name="greeting_morning">Quiet Morning</string>
-    <string name="greeting_afternoon">Still Afternoon</string>
-    <string name="greeting_evening">Calm Evening</string>
-    <string name="greeting_night">Peaceful Night</string>
+    <string name="greeting_morning">Good Morning</string>
+    <string name="greeting_afternoon">Good Afternoon</string>
+    <string name="greeting_evening">Good Evening</string>
+    <string name="greeting_night">Good Night</string>
 
-    <!-- Home -->
-    <string name="daily_intention_label">DAILY INTENTION</string>
-    <string name="daily_intention_placeholder">Tap to set your focus for today…</string>
-    <string name="daily_intention_dialog_title">Today\'s Intention</string>
-    <string name="daily_intention_dialog_hint">e.g. Deep work before noon, stay present</string>
-    <string name="favorites_section_label">ESSENTIALS</string>
-    <string name="favorites_empty_title">Pin your essential apps</string>
-    <string name="favorites_empty_subtitle">Open the app drawer and long-press any app to pin it here.</string>
-    <string name="swipe_up_hint">Swipe up for all apps</string>
-    <string name="battery_charging_suffix">Charging</string>
+    <!-- ASUS ZenUI Home & Glance -->
+    <string name="zenui_brand_badge">ASUS ZENUI</string>
+    <string name="home_search_pill_hint">Search apps &amp; controls…</string>
+    <string name="home_swipe_hints">Swipe down: Control Center • Swipe up: Apps</string>
+    <string name="daily_intention_label">QUICK MEMO &amp; FOCUS</string>
+    <string name="daily_intention_placeholder">Tap to pin a daily memo or focus goal…</string>
+    <string name="daily_intention_dialog_title">Daily Memo</string>
+    <string name="daily_intention_dialog_hint">e.g. Finish design review, stay focused</string>
+    <string name="favorites_empty_title">Customize your ZenUI desktop</string>
+    <string name="favorites_empty_subtitle">Swipe up to open All Apps and long-press any app to add it to Home.</string>
+    <string name="glance_title">ZenUI System Hub</string>
+    <string name="glance_system_mode">System Mode</string>
+    <string name="glance_device_health">Device Monitor</string>
+    <string name="glance_ram_label">Memory (RAM)</string>
+    <string name="glance_storage_label">Storage</string>
+    <string name="glance_battery_label">Battery</string>
+    <string name="glance_temp_label">Battery Temp</string>
+    <string name="glance_health_label">Health</string>
+    <string name="glance_boost_button">Boost &amp; Refresh</string>
+    <string name="glance_boosting">Optimizing…</string>
+    <string name="glance_boost_done">Memory refreshed • %1$.1f GB free</string>
+    <string name="glance_quick_style">System UI Style</string>
+    <string name="glance_open_control_center">Open Control Center</string>
+
+    <!-- Smart Search -->
+    <string name="smart_search_math_label">INSTANT RESULT</string>
+    <string name="smart_search_tap_to_copy">Tap to copy</string>
+    <string name="smart_search_copied">Copied %1$s</string>
+    <string name="smart_search_settings_label">SYSTEM SETTINGS</string>
+    <string name="smart_search_web_action">Search the web for “%1$s”</string>
+
+    <!-- Control Center -->
+    <string name="cc_title">Control Center</string>
+    <string name="cc_internet">Internet</string>
+    <string name="cc_wifi_connected">Wi-Fi Connected</string>
+    <string name="cc_mobile_connected">Mobile Data</string>
+    <string name="cc_offline">Tap to connect</string>
+    <string name="cc_bluetooth">Bluetooth</string>
+    <string name="cc_state_on">On</string>
+    <string name="cc_state_off">Off</string>
+    <string name="cc_flashlight">Flashlight</string>
+    <string name="cc_sound_ring">Ring</string>
+    <string name="cc_sound_vibrate">Vibrate</string>
+    <string name="cc_sound_silent">Silent</string>
+    <string name="cc_system_mode">Power Mode</string>
+    <string name="cc_dark_ui">Dark UI</string>
+    <string name="cc_light_ui">Light UI</string>
+    <string name="cc_auto_rotate">Auto-Rotate</string>
+    <string name="cc_battery_saver">Battery</string>
+    <string name="cc_airplane">Airplane</string>
+    <string name="cc_focus">Zen Focus</string>
+    <string name="cc_brightness">Brightness</string>
+    <string name="cc_media_volume">Media Volume</string>
+    <string name="cc_quick_theme">Quick System Style</string>
+    <string name="cc_open_system_settings">System Settings</string>
+    <string name="cc_no_flash_available">No camera flash detected on this device</string>
 
     <!-- Navigation / Actions -->
     <string name="nav_home">Home</string>
     <string name="nav_apps">Apps</string>
     <string name="nav_focus">Focus</string>
-    <string name="nav_settings">Zen</string>
+    <string name="nav_settings">Style</string>
     <string name="action_save">Save</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_clear">Clear</string>
@@ -35,21 +81,51 @@
     <string name="drawer_title">All Apps</string>
     <string name="drawer_search_placeholder">Search installed apps…</string>
     <string name="drawer_empty_search_title">No matching apps</string>
-    <string name="drawer_empty_search_subtitle">Try a different search term or check hidden apps in Zen Settings.</string>
+    <string name="drawer_empty_search_subtitle">Try another keyword or inspect hidden apps in ZenUI Style.</string>
     <string name="drawer_apps_count">%1$d apps</string>
+    <string name="drawer_toggle_layout">Switch grid or list layout</string>
 
     <!-- App Action Sheet -->
     <string name="app_action_open">Open App</string>
-    <string name="app_action_pin">Pin to Essentials</string>
-    <string name="app_action_unpin">Remove from Essentials</string>
-    <string name="app_action_rename">Set Custom Name</string>
+    <string name="app_action_pin">Add to Home Desktop</string>
+    <string name="app_action_unpin">Remove from Home Desktop</string>
+    <string name="app_action_dock_add">Pin to Bottom Dock</string>
+    <string name="app_action_dock_remove">Remove from Bottom Dock</string>
+    <string name="app_action_edge_add">Pin to Edge Tool</string>
+    <string name="app_action_edge_remove">Remove from Edge Tool</string>
+    <string name="app_action_add_to_folder">Add to Folder</string>
+    <string name="app_action_rename">Rename App</string>
     <string name="app_action_mindful_add">Enable Mindful Pause (5s)</string>
     <string name="app_action_mindful_remove">Disable Mindful Pause</string>
-    <string name="app_action_hide">Hide from Drawer</string>
+    <string name="app_action_hide">Hide App</string>
     <string name="app_action_info">App Info</string>
     <string name="rename_dialog_title">Rename App Label</string>
     <string name="rename_dialog_hint">Custom display name</string>
     <string name="rename_dialog_reset">Reset to Default</string>
+
+    <!-- ASUS Edge Tool -->
+    <string name="edge_tool_title">Edge Tool</string>
+    <string name="edge_tool_handle_desc">Open ASUS Edge Tool</string>
+    <string name="edge_tool_apps_label">QUICK APPS</string>
+    <string name="edge_tool_utilities_label">QUICK TOOLS</string>
+    <string name="edge_tool_calculator">Calculator</string>
+    <string name="edge_tool_edit_apps">Customize Edge Apps</string>
+    <string name="edge_tool_done">Done</string>
+    <string name="settings_edge_tool">ASUS Edge Tool</string>
+    <string name="settings_edge_tool_desc">Show quick floating edge handle on Home screen</string>
+    <string name="settings_edge_tool_side">Edge Handle Side</string>
+
+    <!-- ZenUI Folders -->
+    <string name="folder_new">New Folder</string>
+    <string name="folder_default_name">Essentials</string>
+    <string name="folder_create_title">Create Folder</string>
+    <string name="folder_name_hint">Folder name (e.g. Social, Tools)</string>
+    <string name="folder_add_apps">Add Apps</string>
+    <string name="folder_rename">Rename Folder</string>
+    <string name="folder_delete">Delete Folder</string>
+    <string name="folder_empty_hint">Tap + to add apps to this folder</string>
+    <string name="folder_picker_title">Choose Folder</string>
+    <string name="folder_create_new_option">+ Create New Folder</string>
 
     <!-- Mindful Pause Gate -->
     <string name="mindful_pause_eyebrow">MINDFUL PAUSE</string>
@@ -59,7 +135,7 @@
     <string name="mindful_pause_ready">Ready when you are</string>
     <string name="mindful_pause_continue">Continue to %1$s</string>
     <string name="mindful_pause_wait">Wait %1$ds</string>
-    <string name="mindful_pause_return">Stay on Zen Home</string>
+    <string name="mindful_pause_return">Stay on ZenUI Home</string>
 
     <!-- Focus Mode -->
     <string name="focus_title">Zen Focus</string>
@@ -78,31 +154,54 @@
     <string name="breathe_start">Start Breathing</string>
     <string name="breathe_stop">Stop</string>
 
-    <!-- Settings -->
-    <string name="settings_title">Zen Settings</string>
-    <string name="settings_section_appearance">Atmosphere &amp; Theme</string>
-    <string name="settings_section_layout">Home Screen</string>
-    <string name="settings_section_mindfulness">Mindfulness &amp; Organization</string>
-    <string name="settings_section_system">System Launcher</string>
-    <string name="settings_theme_label">Color Theme</string>
-    <string name="settings_wallpaper_label">Zen Canvas Backdrop</string>
+    <!-- Settings / System Style -->
+    <string name="settings_title">ZenUI Style &amp; System</string>
+    <string name="settings_section_appearance">ASUS System Appearance</string>
+    <string name="settings_section_layout">Desktop &amp; Drawer</string>
+    <string name="settings_section_mindfulness">Mindfulness &amp; Hidden Apps</string>
+    <string name="settings_section_system">Android System Integration</string>
+    <string name="settings_theme_label">System Theme</string>
+    <string name="settings_accent_label">System Accent Color</string>
+    <string name="settings_icon_shape_label">Icon Shape</string>
+    <string name="settings_icon_pack_label">Icon Pack Style</string>
+    <string name="settings_status_bar_label">Status Bar Style</string>
+    <string name="settings_status_bar_desc">Replace the legacy bar inside ZenUI Launcher with ASUS ZenUI 17 status bar &amp; Live Capsule</string>
+    <string name="status_bar_open_cc_desc">Open ASUS Control Center from status bar</string>
+    <string name="settings_clock_style_label">Home Clock Style</string>
+    <string name="settings_double_tap_label">Home Double-Tap Gesture</string>
+    <string name="settings_lock_on_launch">Liquid Lock Screen on Open</string>
+    <string name="settings_lock_on_launch_desc">Display iOS 27 Liquid Glass lock screen whenever launcher opens</string>
+    <string name="lock_swipe_unlock">Swipe up to unlock</string>
+    <string name="lock_standby_label">StandBy</string>
+    <string name="lock_night_tint">Night Tint</string>
+    <string name="lock_exit_standby">Exit StandBy</string>
+    <string name="lock_live_charging">Charging</string>
+    <string name="lock_live_focus">Focus Active</string>
+    <string name="lock_action_button">Lock Screen</string>
+    <string name="home_clock_switched">Clock style: %1$s</string>
+    <string name="live_capsule_focus">Focus</string>
+    <string name="live_capsule_torch">Torch On</string>
+    <string name="settings_wallpaper_label">ASUS Wallpaper Gallery</string>
+    <string name="settings_grid_columns">Compact 5-Column Grid</string>
+    <string name="settings_grid_columns_desc">Show 5 icons per row instead of 4 on Home</string>
+    <string name="settings_drawer_grid">App Drawer Grid View</string>
+    <string name="settings_drawer_grid_desc">Display apps in ASUS icon grid instead of A–Z list</string>
     <string name="settings_clock_24h">24-Hour Clock</string>
-    <string name="settings_clock_24h_desc">Display time in 24-hour format</string>
-    <string name="settings_show_icons">Show App Icons</string>
-    <string name="settings_show_icons_desc">Display icons beside app names on Home and Drawer</string>
-    <string name="settings_monochrome_icons">Monochrome Icon Tint</string>
-    <string name="settings_monochrome_icons_desc">Render app icons in calm grayscale for less visual noise</string>
-    <string name="settings_center_alignment">Centered Home Layout</string>
-    <string name="settings_center_alignment_desc">Align clock and favorite apps to the center</string>
+    <string name="settings_clock_24h_desc">Display time in 24-hour format across Home and Control Center</string>
+    <string name="settings_monochrome_icons">Monochrome Icon Filter</string>
+    <string name="settings_monochrome_icons_desc">Apply calm grayscale toning to app icons</string>
     <string name="settings_hidden_apps">Hidden Apps (%1$d)</string>
     <string name="settings_hidden_apps_empty">No apps are currently hidden</string>
     <string name="settings_mindful_apps">Mindful Pause Apps (%1$d)</string>
-    <string name="settings_mindful_apps_empty">Long-press any app in the drawer to add a 5-second breathing pause</string>
+    <string name="settings_mindful_apps_empty">Long-press any app to add a 5-second breathing pause</string>
     <string name="settings_unhide">Unhide</string>
     <string name="settings_remove">Remove</string>
-    <string name="settings_set_default_launcher">Set as Default Home App</string>
-    <string name="settings_set_default_launcher_desc">Open Android system home app selector</string>
+    <string name="settings_set_default_launcher">Set as Default Home Launcher</string>
+    <string name="settings_set_default_launcher_desc">Make ZenUI Launcher your primary Android Home screen</string>
+    <string name="settings_open_android_settings">Open Android System Settings</string>
+    <string name="settings_open_android_settings_desc">Configure device-wide display, wallpaper, and theme options</string>
     <string name="settings_refresh_apps">Refresh Installed Apps</string>
-    <string name="settings_refresh_apps_desc">Rescan all launchable applications on this device</string>
+    <string name="settings_refresh_apps_desc">Rescan all launchable apps and categories</string>
+    <string name="settings_android_scope_note">Android security restricts third-party apps from replacing the OS notification shade inside other apps. ZenUI Launcher applies the full ASUS ZenUI desktop, System Hub, and swipe-down Control Center across your home experience.</string>
     <string name="error_launch_failed">Unable to launch %1$s</string>
 </resources>

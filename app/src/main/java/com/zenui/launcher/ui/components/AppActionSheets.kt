@@ -29,10 +29,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.outlined.CreateNewFolder
+import androidx.compose.material.icons.outlined.Dock
 import androidx.compose.material.icons.outlined.DriveFileRenameOutline
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.SelfImprovement
+import androidx.compose.material.icons.outlined.ViewSidebar
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -57,12 +60,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -71,41 +79,164 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.zenui.launcher.R
 import com.zenui.launcher.model.InstalledApp
+import com.zenui.launcher.model.ZenIconPackStyle
+import com.zenui.launcher.model.ZenIconShape
+import com.zenui.launcher.ui.theme.zenIconShape
 import kotlinx.coroutines.delay
 
 @Composable
 fun AppIconBadge(
     app: InstalledApp,
-    monochrome: Boolean,
-    size: Dp = 32.dp,
+    iconShape: ZenIconShape,
+    iconPackStyle: ZenIconPackStyle = ZenIconPackStyle.TRANSLUCENT,
+    size: Dp = 52.dp,
     modifier: Modifier = Modifier
 ) {
     val grayscaleFilter = remember {
         ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0.08f) })
     }
+    val translucentColorFilter = remember {
+        // Gentle luminous frost polish for translucent glass icons
+        ColorFilter.colorMatrix(
+            ColorMatrix(
+                floatArrayOf(
+                    1.06f, 0f, 0f, 0f, 8f,
+                    0f, 1.06f, 0f, 0f, 8f,
+                    0f, 0f, 1.06f, 0f, 10f,
+                    0f, 0f, 0f, 0.90f, 0f
+                )
+            )
+        )
+    }
+    val primaryColor = MaterialTheme.colorScheme.primary
+    val tintedFilter = remember(primaryColor) {
+        ColorFilter.tint(primaryColor.copy(alpha = 0.55f), BlendMode.SrcAtop)
+    }
+
+    val shape = zenIconShape(iconShape)
+    val isTranslucent = iconPackStyle == ZenIconPackStyle.TRANSLUCENT
+    val isTintedGlass = iconPackStyle == ZenIconPackStyle.FROSTED_TINT
+    val isGlassStyle = isTranslucent || isTintedGlass
+
+    val containerModifier = when (iconPackStyle) {
+        ZenIconPackStyle.TRANSLUCENT -> {
+            Modifier
+                .background(
+                    Brush.linearGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = 0.28f),
+                            MaterialTheme.colorScheme.surface.copy(alpha = 0.16f),
+                            Color.White.copy(alpha = 0.08f)
+                        )
+                    )
+                )
+                .border(
+                    width = 1.dp,
+                    brush = Brush.linearGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = 0.62f),
+                            Color.White.copy(alpha = 0.16f),
+                            primaryColor.copy(alpha = 0.36f)
+                        )
+                    ),
+                    shape = shape
+                )
+        }
+
+        ZenIconPackStyle.FROSTED_TINT -> {
+            Modifier
+                .background(
+                    Brush.linearGradient(
+                        colors = listOf(
+                            primaryColor.copy(alpha = 0.34f),
+                            MaterialTheme.colorScheme.surface.copy(alpha = 0.22f),
+                            primaryColor.copy(alpha = 0.14f)
+                        )
+                    )
+                )
+                .border(
+                    width = 1.dp,
+                    brush = Brush.linearGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = 0.55f),
+                            primaryColor.copy(alpha = 0.45f),
+                            primaryColor.copy(alpha = 0.20f)
+                        )
+                    ),
+                    shape = shape
+                )
+        }
+
+        ZenIconPackStyle.MONOCHROME -> {
+            Modifier
+                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f))
+                .border(
+                    width = 0.75.dp,
+                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.32f),
+                    shape = shape
+                )
+        }
+
+        ZenIconPackStyle.ORIGINAL -> {
+            Modifier
+                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f))
+                .border(
+                    width = 0.75.dp,
+                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),
+                    shape = shape
+                )
+        }
+    }
 
     Box(
         modifier = modifier
             .size(size)
-            .clip(RoundedCornerShape(10.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)),
+            .clip(shape)
+            .then(containerModifier),
         contentAlignment = Alignment.Center
     ) {
         if (app.icon != null) {
+            val insetPadding = if (isGlassStyle) (size * 0.13f).coerceAtLeast(2.dp) else 0.dp
+            val activeFilter = when (iconPackStyle) {
+                ZenIconPackStyle.ORIGINAL -> null
+                ZenIconPackStyle.TRANSLUCENT -> translucentColorFilter
+                ZenIconPackStyle.FROSTED_TINT -> tintedFilter
+                ZenIconPackStyle.MONOCHROME -> grayscaleFilter
+            }
             Image(
                 bitmap = app.icon,
                 contentDescription = app.displayLabel,
-                colorFilter = if (monochrome) grayscaleFilter else null,
+                colorFilter = activeFilter,
+                contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(3.dp)
-                    .clip(RoundedCornerShape(7.dp))
+                    .padding(insetPadding)
+                    .clip(shape)
+                    .alpha(if (isGlassStyle) 0.88f else 1f)
             )
         } else {
             Text(
                 text = app.displayLabel.take(1).uppercase(),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary
+                style = MaterialTheme.typography.titleMedium,
+                color = if (isGlassStyle) Color.White.copy(alpha = 0.92f) else primaryColor
+            )
+        }
+
+        // Specular top-glass sheen overlay for Translucent & Tinted Glass icon packs
+        if (isGlassStyle) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(size * 0.48f)
+                    .align(Alignment.TopCenter)
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                Color.White.copy(alpha = if (isTranslucent) 0.26f else 0.20f),
+                                Color.Transparent
+                            )
+                        )
+                    )
             )
         }
     }
@@ -115,10 +246,14 @@ fun AppIconBadge(
 @Composable
 fun AppActionsBottomSheet(
     app: InstalledApp,
-    monochromeIcons: Boolean,
+    iconShape: ZenIconShape,
+    iconPackStyle: ZenIconPackStyle,
     onDismiss: () -> Unit,
     onOpen: () -> Unit,
     onTogglePin: () -> Unit,
+    onToggleDock: () -> Unit,
+    onToggleEdgeTool: () -> Unit,
+    onAddToFolder: () -> Unit,
     onRename: () -> Unit,
     onToggleMindful: () -> Unit,
     onHide: () -> Unit,
@@ -146,8 +281,9 @@ fun AppActionsBottomSheet(
             ) {
                 AppIconBadge(
                     app = app,
-                    monochrome = monochromeIcons,
-                    size = 42.dp
+                    iconShape = iconShape,
+                    iconPackStyle = iconPackStyle,
+                    size = 46.dp
                 )
                 Spacer(modifier = Modifier.width(16.dp))
                 Column(modifier = Modifier.weight(1f)) {
@@ -169,7 +305,7 @@ fun AppActionsBottomSheet(
 
             HorizontalDivider(
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
+                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
             )
 
             ActionSheetRow(
@@ -186,6 +322,30 @@ fun AppActionsBottomSheet(
                 tag = "sheet_action_pin",
                 highlighted = app.isPinned,
                 onClick = onTogglePin
+            )
+            ActionSheetRow(
+                icon = Icons.Outlined.Dock,
+                label = stringResource(
+                    if (app.isInDock) R.string.app_action_dock_remove else R.string.app_action_dock_add
+                ),
+                tag = "sheet_action_dock",
+                highlighted = app.isInDock,
+                onClick = onToggleDock
+            )
+            ActionSheetRow(
+                icon = Icons.Outlined.ViewSidebar,
+                label = stringResource(
+                    if (app.isInEdgeTool) R.string.app_action_edge_remove else R.string.app_action_edge_add
+                ),
+                tag = "sheet_action_edge",
+                highlighted = app.isInEdgeTool,
+                onClick = onToggleEdgeTool
+            )
+            ActionSheetRow(
+                icon = Icons.Outlined.CreateNewFolder,
+                label = stringResource(R.string.app_action_add_to_folder),
+                tag = "sheet_action_folder",
+                onClick = onAddToFolder
             )
             ActionSheetRow(
                 icon = Icons.Outlined.SelfImprovement,
@@ -484,7 +644,10 @@ fun MindfulPauseOverlay(
                             .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.7f))
                             .padding(horizontal = 20.dp, vertical = 14.dp)
                     ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
                             Text(
                                 text = stringResource(R.string.daily_intention_label),
                                 style = MaterialTheme.typography.labelSmall,

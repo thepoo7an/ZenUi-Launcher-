@@ -1,5 +1,6 @@
 package com.zenui.launcher.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -29,11 +30,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -42,6 +48,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -51,30 +58,42 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.zenui.launcher.R
+import com.zenui.launcher.model.EdgeToolSide
+import com.zenui.launcher.model.HomeDoubleTapAction
 import com.zenui.launcher.model.InstalledApp
-import com.zenui.launcher.model.ZenThemeMode
+import com.zenui.launcher.model.ZenAccentPalette
+import com.zenui.launcher.model.ZenClockStyle
+import com.zenui.launcher.model.ZenIconPackStyle
+import com.zenui.launcher.model.ZenIconShape
+import com.zenui.launcher.model.ZenStatusBarMode
+import com.zenui.launcher.model.ZenThemeStyle
 import com.zenui.launcher.model.ZenWallpaper
 import com.zenui.launcher.ui.LauncherUiState
 import com.zenui.launcher.ui.components.wallpaperDrawableRes
-import com.zenui.launcher.ui.theme.CedarBg
-import com.zenui.launcher.ui.theme.CedarCeladon
-import com.zenui.launcher.ui.theme.ObsidianBg
-import com.zenui.launcher.ui.theme.ObsidianJade
-import com.zenui.launcher.ui.theme.WashiBg
-import com.zenui.launcher.ui.theme.WashiMoss
+import com.zenui.launcher.ui.components.zenTopBarPadding
+import com.zenui.launcher.ui.theme.zenIconShape
 
 @Composable
 fun SettingsScreen(
     uiState: LauncherUiState,
-    onSelectTheme: (ZenThemeMode) -> Unit,
+    onSelectThemeStyle: (ZenThemeStyle) -> Unit,
+    onSelectAccent: (ZenAccentPalette) -> Unit,
+    onSelectIconShape: (ZenIconShape) -> Unit,
+    onSelectIconPackStyle: (ZenIconPackStyle) -> Unit,
+    onSelectStatusBarMode: (ZenStatusBarMode) -> Unit,
+    onSelectClockStyle: (ZenClockStyle) -> Unit,
+    onSelectDoubleTapAction: (HomeDoubleTapAction) -> Unit,
+    onToggleLockOnLaunch: (Boolean) -> Unit,
     onSelectWallpaper: (ZenWallpaper) -> Unit,
+    onToggleEdgeTool: (Boolean) -> Unit,
+    onSelectEdgeToolSide: (EdgeToolSide) -> Unit,
+    onToggleCompactGrid: (Boolean) -> Unit,
+    onToggleDrawerGrid: (Boolean) -> Unit,
     onToggle24HourClock: (Boolean) -> Unit,
-    onToggleShowIcons: (Boolean) -> Unit,
-    onToggleMonochromeIcons: (Boolean) -> Unit,
-    onToggleCenterAlignment: (Boolean) -> Unit,
     onUnhideApp: (String) -> Unit,
     onRemoveMindfulApp: (String) -> Unit,
     onSetDefaultLauncher: () -> Unit,
+    onOpenAndroidSettings: () -> Unit,
     onRefreshApps: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
@@ -84,7 +103,7 @@ fun SettingsScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .statusBarsPadding()
+            .zenTopBarPadding(prefs.statusBarMode)
             .navigationBarsPadding(),
         contentAlignment = Alignment.TopCenter
     ) {
@@ -95,7 +114,6 @@ fun SettingsScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(bottom = 36.dp)
         ) {
-            // Header
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -119,7 +137,7 @@ fun SettingsScreen(
                 )
             }
 
-            // Section 1: Atmosphere & Theme
+            // Section 1: ASUS System Appearance
             SectionTitle(text = stringResource(R.string.settings_section_appearance))
 
             Text(
@@ -129,16 +147,303 @@ fun SettingsScreen(
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 6.dp)
             )
 
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 24.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            SingleChoiceSegmentedButtonRow(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
             ) {
-                items(ZenThemeMode.entries) { mode ->
-                    ThemeSwatchCard(
-                        mode = mode,
-                        selected = prefs.themeMode == mode,
-                        onClick = { onSelectTheme(mode) }
+                ZenThemeStyle.entries.forEachIndexed { idx, style ->
+                    SegmentedButton(
+                        selected = prefs.themeStyle == style,
+                        onClick = { onSelectThemeStyle(style) },
+                        shape = SegmentedButtonDefaults.itemShape(
+                            index = idx,
+                            count = ZenThemeStyle.entries.size
+                        ),
+                        modifier = Modifier.testTag("theme_style_${style.name.lowercase()}")
+                    ) {
+                        Text(style.title)
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Text(
+                text = stringResource(R.string.settings_accent_label),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 6.dp)
+            )
+
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                items(ZenAccentPalette.entries) { palette ->
+                    AccentPaletteChip(
+                        palette = palette,
+                        selected = prefs.accentPalette == palette,
+                        onClick = { onSelectAccent(palette) }
                     )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Text(
+                text = stringResource(R.string.settings_icon_shape_label),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 6.dp)
+            )
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                ZenIconShape.entries.forEach { shapeOption ->
+                    val selected = prefs.iconShape == shapeOption
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = if (selected) MaterialTheme.colorScheme.primaryContainer
+                        else MaterialTheme.colorScheme.surface.copy(alpha = 0.78f),
+                        border = BorderStroke(
+                            width = if (selected) 2.dp else 1.dp,
+                            color = if (selected) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
+                        ),
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(16.dp))
+                            .clickable { onSelectIconShape(shapeOption) }
+                            .testTag("setting_icon_shape_${shapeOption.name.lowercase()}")
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(vertical = 12.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(28.dp)
+                                    .clip(zenIconShape(shapeOption))
+                                    .background(
+                                        if (selected) MaterialTheme.colorScheme.primary
+                                        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+                                    )
+                            )
+                            Text(
+                                text = shapeOption.title,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (selected) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Icon Pack Style Selector (Original / Translucent / Tinted Glass / Monochrome)
+            Text(
+                text = stringResource(R.string.settings_icon_pack_label),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 6.dp)
+            )
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                ZenIconPackStyle.entries.forEach { packStyle ->
+                    val selected = prefs.iconPackStyle == packStyle
+                    val previewShape = zenIconShape(prefs.iconShape)
+                    val primaryColor = MaterialTheme.colorScheme.primary
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = if (selected) MaterialTheme.colorScheme.primaryContainer
+                        else MaterialTheme.colorScheme.surface.copy(alpha = 0.78f),
+                        border = BorderStroke(
+                            width = if (selected) 2.dp else 1.dp,
+                            color = if (selected) primaryColor
+                            else MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
+                        ),
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(16.dp))
+                            .clickable { onSelectIconPackStyle(packStyle) }
+                            .testTag("setting_icon_pack_${packStyle.name.lowercase()}")
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(vertical = 12.dp, horizontal = 4.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            val swatchModifier = when (packStyle) {
+                                ZenIconPackStyle.ORIGINAL -> Modifier
+                                    .background(
+                                        Brush.linearGradient(
+                                            listOf(Color(0xFF38BDF8), Color(0xFF6366F1))
+                                        )
+                                    )
+                                ZenIconPackStyle.TRANSLUCENT -> Modifier
+                                    .background(
+                                        Brush.linearGradient(
+                                            listOf(
+                                                Color.White.copy(alpha = 0.42f),
+                                                Color.White.copy(alpha = 0.12f)
+                                            )
+                                        )
+                                    )
+                                    .border(1.dp, Color.White.copy(alpha = 0.72f), previewShape)
+                                ZenIconPackStyle.FROSTED_TINT -> Modifier
+                                    .background(
+                                        Brush.linearGradient(
+                                            listOf(
+                                                primaryColor.copy(alpha = 0.50f),
+                                                primaryColor.copy(alpha = 0.18f)
+                                            )
+                                        )
+                                    )
+                                    .border(1.dp, primaryColor.copy(alpha = 0.75f), previewShape)
+                                ZenIconPackStyle.MONOCHROME -> Modifier
+                                    .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f))
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .size(28.dp)
+                                    .clip(previewShape)
+                                    .then(swatchModifier)
+                            )
+                            Text(
+                                text = packStyle.title,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (selected) primaryColor
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // ASUS ZenUI 15 Custom Status Bar Selector
+            Text(
+                text = stringResource(R.string.settings_status_bar_label),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp)
+            )
+            Text(
+                text = stringResource(R.string.settings_status_bar_desc),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 2.dp)
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            SingleChoiceSegmentedButtonRow(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+            ) {
+                ZenStatusBarMode.entries.forEachIndexed { idx, mode ->
+                    SegmentedButton(
+                        selected = prefs.statusBarMode == mode,
+                        onClick = { onSelectStatusBarMode(mode) },
+                        shape = SegmentedButtonDefaults.itemShape(
+                            index = idx,
+                            count = ZenStatusBarMode.entries.size
+                        ),
+                        modifier = Modifier.testTag("setting_status_bar_${mode.name.lowercase()}")
+                    ) {
+                        Text(mode.title)
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Home Clock Style Selector (Android 17 / ZenUI Glass / Analog Glass)
+            Text(
+                text = stringResource(R.string.settings_clock_style_label),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 6.dp)
+            )
+
+            SingleChoiceSegmentedButtonRow(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+            ) {
+                ZenClockStyle.entries.forEachIndexed { idx, clockOpt ->
+                    SegmentedButton(
+                        selected = prefs.clockStyle == clockOpt,
+                        onClick = { onSelectClockStyle(clockOpt) },
+                        shape = SegmentedButtonDefaults.itemShape(
+                            index = idx,
+                            count = ZenClockStyle.entries.size
+                        ),
+                        modifier = Modifier.testTag("setting_clock_style_${clockOpt.name.lowercase()}")
+                    ) {
+                        Text(clockOpt.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Home Double-Tap Gesture Selector
+            Text(
+                text = stringResource(R.string.settings_double_tap_label),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 6.dp)
+            )
+
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(HomeDoubleTapAction.entries) { action ->
+                    val selected = prefs.doubleTapAction == action
+                    Surface(
+                        shape = CircleShape,
+                        color = if (selected) MaterialTheme.colorScheme.primaryContainer
+                        else MaterialTheme.colorScheme.surface.copy(alpha = 0.82f),
+                        border = BorderStroke(
+                            width = if (selected) 2.dp else 1.dp,
+                            color = if (selected) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.outline.copy(alpha = 0.32f)
+                        ),
+                        modifier = Modifier
+                            .height(48.dp)
+                            .clip(CircleShape)
+                            .clickable { onSelectDoubleTapAction(action) }
+                            .testTag("setting_double_tap_${action.name.lowercase()}")
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        ) {
+                            Text(
+                                text = action.title,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = if (selected) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
                 }
             }
 
@@ -152,7 +457,7 @@ fun SettingsScreen(
             )
 
             LazyRow(
-                contentPadding = PaddingValues(horizontal = 24.dp),
+                contentPadding = PaddingValues(horizontal = 20.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 items(ZenWallpaper.entries) { wallpaper ->
@@ -166,10 +471,65 @@ fun SettingsScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Section 2: Home Screen Layout
+            // Section 2: Desktop & Drawer
             SectionTitle(text = stringResource(R.string.settings_section_layout))
 
             SettingsCard {
+                SettingsSwitchRow(
+                    title = stringResource(R.string.settings_edge_tool),
+                    subtitle = stringResource(R.string.settings_edge_tool_desc),
+                    checked = prefs.edgeToolEnabled,
+                    tag = "setting_edge_tool_switch",
+                    onCheckedChange = onToggleEdgeTool
+                )
+                if (prefs.edgeToolEnabled) {
+                    SettingsRowDivider()
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 18.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = stringResource(R.string.settings_edge_tool_side),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        SingleChoiceSegmentedButtonRow {
+                            com.zenui.launcher.model.EdgeToolSide.entries.forEachIndexed { idx, sideOption ->
+                                SegmentedButton(
+                                    selected = prefs.edgeToolSide == sideOption,
+                                    onClick = { onSelectEdgeToolSide(sideOption) },
+                                    shape = SegmentedButtonDefaults.itemShape(
+                                        index = idx,
+                                        count = com.zenui.launcher.model.EdgeToolSide.entries.size
+                                    ),
+                                    modifier = Modifier.testTag("setting_edge_side_${sideOption.name.lowercase()}")
+                                ) {
+                                    Text(sideOption.title)
+                                }
+                            }
+                        }
+                    }
+                }
+                SettingsRowDivider()
+                SettingsSwitchRow(
+                    title = stringResource(R.string.settings_grid_columns),
+                    subtitle = stringResource(R.string.settings_grid_columns_desc),
+                    checked = prefs.gridColumns == 5,
+                    tag = "setting_grid_columns_switch",
+                    onCheckedChange = onToggleCompactGrid
+                )
+                SettingsRowDivider()
+                SettingsSwitchRow(
+                    title = stringResource(R.string.settings_drawer_grid),
+                    subtitle = stringResource(R.string.settings_drawer_grid_desc),
+                    checked = prefs.drawerGridMode,
+                    tag = "setting_drawer_grid_switch",
+                    onCheckedChange = onToggleDrawerGrid
+                )
+                SettingsRowDivider()
                 SettingsSwitchRow(
                     title = stringResource(R.string.settings_clock_24h),
                     subtitle = stringResource(R.string.settings_clock_24h_desc),
@@ -179,28 +539,11 @@ fun SettingsScreen(
                 )
                 SettingsRowDivider()
                 SettingsSwitchRow(
-                    title = stringResource(R.string.settings_show_icons),
-                    subtitle = stringResource(R.string.settings_show_icons_desc),
-                    checked = prefs.showAppIcons,
-                    tag = "setting_show_icons_switch",
-                    onCheckedChange = onToggleShowIcons
-                )
-                SettingsRowDivider()
-                SettingsSwitchRow(
-                    title = stringResource(R.string.settings_monochrome_icons),
-                    subtitle = stringResource(R.string.settings_monochrome_icons_desc),
-                    checked = prefs.monochromeIcons,
-                    enabled = prefs.showAppIcons,
-                    tag = "setting_monochrome_switch",
-                    onCheckedChange = onToggleMonochromeIcons
-                )
-                SettingsRowDivider()
-                SettingsSwitchRow(
-                    title = stringResource(R.string.settings_center_alignment),
-                    subtitle = stringResource(R.string.settings_center_alignment_desc),
-                    checked = prefs.centerAlignment,
-                    tag = "setting_center_alignment_switch",
-                    onCheckedChange = onToggleCenterAlignment
+                    title = stringResource(R.string.settings_lock_on_launch),
+                    subtitle = stringResource(R.string.settings_lock_on_launch_desc),
+                    checked = prefs.showLockScreenOnLaunch,
+                    tag = "setting_lock_on_launch_switch",
+                    onCheckedChange = onToggleLockOnLaunch
                 )
             }
 
@@ -229,7 +572,7 @@ fun SettingsScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Section 4: System Launcher
+            // Section 4: Android System Integration
             SectionTitle(text = stringResource(R.string.settings_section_system))
 
             SettingsCard {
@@ -242,12 +585,49 @@ fun SettingsScreen(
                 )
                 SettingsRowDivider()
                 SettingsActionRow(
+                    icon = Icons.Outlined.Settings,
+                    title = stringResource(R.string.settings_open_android_settings),
+                    subtitle = stringResource(R.string.settings_open_android_settings_desc),
+                    tag = "setting_android_settings_row",
+                    onClick = onOpenAndroidSettings
+                )
+                SettingsRowDivider()
+                SettingsActionRow(
                     icon = Icons.Outlined.Refresh,
                     title = stringResource(R.string.settings_refresh_apps),
                     subtitle = stringResource(R.string.settings_refresh_apps_desc),
                     tag = "setting_refresh_apps_row",
                     onClick = onRefreshApps
                 )
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Transparent Android Platform Note
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+            ) {
+                Row(
+                    modifier = Modifier.padding(14.dp),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Info,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = stringResource(R.string.settings_android_scope_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
     }
@@ -266,12 +646,9 @@ private fun SectionTitle(text: String) {
 @Composable
 private fun SettingsCard(content: @Composable () -> Unit) {
     Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f),
-        border = androidx.compose.foundation.BorderStroke(
-            width = 1.dp,
-            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.32f)
-        ),
+        shape = RoundedCornerShape(22.dp),
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.80f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.32f)),
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp)
@@ -291,78 +668,42 @@ private fun SettingsRowDivider() {
 }
 
 @Composable
-private fun ThemeSwatchCard(
-    mode: ZenThemeMode,
+private fun AccentPaletteChip(
+    palette: ZenAccentPalette,
     selected: Boolean,
     onClick: () -> Unit
 ) {
-    val (bgSwatch, accentSwatch) = when (mode) {
-        ZenThemeMode.OBSIDIAN -> ObsidianBg to ObsidianJade
-        ZenThemeMode.WASHI -> WashiBg to WashiMoss
-        ZenThemeMode.CEDAR -> CedarBg to CedarCeladon
-        ZenThemeMode.DYNAMIC -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.primary
-    }
-
-    val borderColor = if (selected) {
-        MaterialTheme.colorScheme.primary
-    } else {
-        MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
-    }
-
     Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f),
+        shape = CircleShape,
+        color = if (selected) MaterialTheme.colorScheme.primaryContainer
+        else MaterialTheme.colorScheme.surface.copy(alpha = 0.82f),
+        border = BorderStroke(
+            width = if (selected) 2.dp else 1.dp,
+            color = if (selected) MaterialTheme.colorScheme.primary
+            else MaterialTheme.colorScheme.outline.copy(alpha = 0.32f)
+        ),
         modifier = Modifier
-            .width(148.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .border(width = if (selected) 2.dp else 1.dp, color = borderColor, shape = RoundedCornerShape(18.dp))
+            .height(48.dp)
+            .clip(CircleShape)
             .clickable(onClick = onClick)
-            .testTag("theme_card_${mode.name.lowercase()}")
+            .testTag("setting_accent_${palette.name.lowercase()}")
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Box(
-                        modifier = Modifier
-                            .size(22.dp)
-                            .clip(CircleShape)
-                            .background(bgSwatch)
-                            .border(1.dp, Color.Gray.copy(alpha = 0.4f), CircleShape)
-                    )
-                    Box(
-                        modifier = Modifier
-                            .size(22.dp)
-                            .clip(CircleShape)
-                            .background(accentSwatch)
-                    )
-                }
-                if (selected) {
-                    Icon(
-                        imageVector = Icons.Filled.CheckCircle,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(
-                text = mode.title,
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(20.dp)
+                    .clip(CircleShape)
+                    .background(Color(palette.hexPreview))
             )
             Text(
-                text = mode.subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+                text = palette.title,
+                style = MaterialTheme.typography.labelLarge,
+                color = if (selected) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.onSurface
             )
         }
     }
@@ -375,16 +716,13 @@ private fun WallpaperPreviewCard(
     onClick: () -> Unit
 ) {
     val drawableRes = wallpaperDrawableRes(wallpaper)
-    val borderColor = if (selected) {
-        MaterialTheme.colorScheme.primary
-    } else {
-        MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
-    }
+    val borderColor = if (selected) MaterialTheme.colorScheme.primary
+    else MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
 
     Column(
         modifier = Modifier
             .width(114.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(18.dp))
             .clickable(onClick = onClick)
             .testTag("wallpaper_card_${wallpaper.name.lowercase()}"),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -392,12 +730,12 @@ private fun WallpaperPreviewCard(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(136.dp)
-                .clip(RoundedCornerShape(16.dp))
+                .height(140.dp)
+                .clip(RoundedCornerShape(18.dp))
                 .border(
                     width = if (selected) 2.dp else 1.dp,
                     color = borderColor,
-                    shape = RoundedCornerShape(16.dp)
+                    shape = RoundedCornerShape(18.dp)
                 )
                 .background(MaterialTheme.colorScheme.background),
             contentAlignment = Alignment.TopEnd
