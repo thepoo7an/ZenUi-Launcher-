@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ZenUI Launcher</string>
+
+    <!-- Greetings -->
+    <string name="greeting_morning">Quiet Morning</string>
+    <string name="greeting_afternoon">Still Afternoon</string>
+    <string name="greeting_evening">Calm Evening</string>
+    <string name="greeting_night">Peaceful Night</string>
+
+    <!-- Home -->
+    <string name="daily_intention_label">DAILY INTENTION</string>
+    <string name="daily_intention_placeholder">Tap to set your focus for today…</string>
+    <string name="daily_intention_dialog_title">Today\'s Intention</string>
+    <string name="daily_intention_dialog_hint">e.g. Deep work before noon, stay present</string>
+    <string name="favorites_section_label">ESSENTIALS</string>
+    <string name="favorites_empty_title">Pin your essential apps</string>
+    <string name="favorites_empty_subtitle">Open the app drawer and long-press any app to pin it here.</string>
+    <string name="swipe_up_hint">Swipe up for all apps</string>
+    <string name="battery_charging_suffix">Charging</string>
+
+    <!-- Navigation / Actions -->
+    <string name="nav_home">Home</string>
+    <string name="nav_apps">Apps</string>
+    <string name="nav_focus">Focus</string>
+    <string name="nav_settings">Zen</string>
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_clear">Clear</string>
+    <string name="action_back">Back</string>
+    <string name="action_search">Search apps</string>
+    <string name="action_close">Close</string>
+
+    <!-- App Drawer -->
+    <string name="drawer_title">All Apps</string>
+    <string name="drawer_search_placeholder">Search installed apps…</string>
+    <string name="drawer_empty_search_title">No matching apps</string>
+    <string name="drawer_empty_search_subtitle">Try a different search term or check hidden apps in Zen Settings.</string>
+    <string name="drawer_apps_count">%1$d apps</string>
+
+    <!-- App Action Sheet -->
+    <string name="app_action_open">Open App</string>
+    <string name="app_action_pin">Pin to Essentials</string>
+    <string name="app_action_unpin">Remove from Essentials</string>
+    <string name="app_action_rename">Set Custom Name</string>
+    <string name="app_action_mindful_add">Enable Mindful Pause (5s)</string>
+    <string name="app_action_mindful_remove">Disable Mindful Pause</string>
+    <string name="app_action_hide">Hide from Drawer</string>
+    <string name="app_action_info">App Info</string>
+    <string name="rename_dialog_title">Rename App Label</string>
+    <string name="rename_dialog_hint">Custom display name</string>
+    <string name="rename_dialog_reset">Reset to Default</string>
+
+    <!-- Mindful Pause Gate -->
+    <string name="mindful_pause_eyebrow">MINDFUL PAUSE</string>
+    <string name="mindful_pause_question">Take a breath before opening %1$s</string>
+    <string name="mindful_pause_inhale">Breathe in slowly…</string>
+    <string name="mindful_pause_exhale">Exhale softly…</string>
+    <string name="mindful_pause_ready">Ready when you are</string>
+    <string name="mindful_pause_continue">Continue to %1$s</string>
+    <string name="mindful_pause_wait">Wait %1$ds</string>
+    <string name="mindful_pause_return">Stay on Zen Home</string>
+
+    <!-- Focus Mode -->
+    <string name="focus_title">Zen Focus</string>
+    <string name="focus_subtitle">Uninterrupted time for what matters most</string>
+    <string name="focus_start">Begin Session</string>
+    <string name="focus_pause">Pause</string>
+    <string name="focus_resume">Resume</string>
+    <string name="focus_reset">Reset</string>
+    <string name="focus_tab_timer">Focus Timer</string>
+    <string name="focus_tab_breathe">4-7-8 Breathe</string>
+    <string name="focus_complete_title">Session Complete</string>
+    <string name="focus_complete_subtitle">Well done. Take a calm moment before returning.</string>
+    <string name="breathe_phase_inhale">Inhale</string>
+    <string name="breathe_phase_hold">Hold</string>
+    <string name="breathe_phase_exhale">Exhale</string>
+    <string name="breathe_start">Start Breathing</string>
+    <string name="breathe_stop">Stop</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Zen Settings</string>
+    <string name="settings_section_appearance">Atmosphere &amp; Theme</string>
+    <string name="settings_section_layout">Home Screen</string>
+    <string name="settings_section_mindfulness">Mindfulness &amp; Organization</string>
+    <string name="settings_section_system">System Launcher</string>
+    <string name="settings_theme_label">Color Theme</string>
+    <string name="settings_wallpaper_label">Zen Canvas Backdrop</string>
+    <string name="settings_clock_24h">24-Hour Clock</string>
+    <string name="settings_clock_24h_desc">Display time in 24-hour format</string>
+    <string name="settings_show_icons">Show App Icons</string>
+    <string name="settings_show_icons_desc">Display icons beside app names on Home and Drawer</string>
+    <string name="settings_monochrome_icons">Monochrome Icon Tint</string>
+    <string name="settings_monochrome_icons_desc">Render app icons in calm grayscale for less visual noise</string>
+    <string name="settings_center_alignment">Centered Home Layout</string>
+    <string name="settings_center_alignment_desc">Align clock and favorite apps to the center</string>
+    <string name="settings_hidden_apps">Hidden Apps (%1$d)</string>
+    <string name="settings_hidden_apps_empty">No apps are currently hidden</string>
+    <string name="settings_mindful_apps">Mindful Pause Apps (%1$d)</string>
+    <string name="settings_mindful_apps_empty">Long-press any app in the drawer to add a 5-second breathing pause</string>
+    <string name="settings_unhide">Unhide</string>
+    <string name="settings_remove">Remove</string>
+    <string name="settings_set_default_launcher">Set as Default Home App</string>
+    <string name="settings_set_default_launcher_desc">Open Android system home app selector</string>
+    <string name="settings_refresh_apps">Refresh Installed Apps</string>
+    <string name="settings_refresh_apps_desc">Rescan all launchable applications on this device</string>
+    <string name="error_launch_failed">Unable to launch %1$s</string>
+</resources>

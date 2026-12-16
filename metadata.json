@@ -1,0 +1,6 @@
+{
+  "name": "ZenUI Launcher",
+  "description": "A serene, distraction-free Android home launcher featuring mindful app pausing, curated Zen aesthetics, real-time app discovery, and a built-in focus timer.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

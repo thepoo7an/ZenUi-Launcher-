@@ -1,0 +1,42 @@
+package com.zenui.launcher.ui.theme
+
+import androidx.compose.ui.graphics.Color
+
+// Obsidian Ink (Dark)
+val ObsidianBg = Color(0xFF0E1113)
+val ObsidianSurface = Color(0xFF15191C)
+val ObsidianSurfaceHigh = Color(0xFF1E2428)
+val ObsidianOutline = Color(0xFF2D353B)
+val ObsidianJade = Color(0xFF82B89A)
+val ObsidianOnJade = Color(0xFF0C2217)
+val ObsidianJadeContainer = Color(0xFF1D3529)
+val ObsidianAmber = Color(0xFFE2B46D)
+val ObsidianIvory = Color(0xFFEDEAE4)
+val ObsidianMuted = Color(0xFF9AA3A6)
+
+// Morning Washi (Light)
+val WashiBg = Color(0xFFF6F4EF)
+val WashiSurface = Color(0xFFECE8DF)
+val WashiSurfaceHigh = Color(0xFFE3DDD1)
+val WashiOutline = Color(0xFFC8C1B4)
+val WashiMoss = Color(0xFF35634C)
+val WashiOnMoss = Color(0xFFF8F7F4)
+val WashiMossContainer = Color(0xFFD5E6DC)
+val WashiOchre = Color(0xFFA87431)
+val WashiInk = Color(0xFF1A1E1C)
+val WashiPebble = Color(0xFF5A625E)
+
+// Misty Cedar (Forest Dark)
+val CedarBg = Color(0xFF0B1310)
+val CedarSurface = Color(0xFF121E1A)
+val CedarSurfaceHigh = Color(0xFF1B2B25)
+val CedarOutline = Color(0xFF2B4038)
+val CedarCeladon = Color(0xFF95D5B2)
+val CedarOnCeladon = Color(0xFF082417)
+val CedarContainer = Color(0xFF1D3B2E)
+val CedarGold = Color(0xFFE6C17A)
+val CedarCream = Color(0xFFE9F0EC)
+val CedarMuted = Color(0xFF92A89D)
+
+val ZenErrorDark = Color(0xFFE58A8A)
+val ZenErrorLight = Color(0xFFB33A3A)
