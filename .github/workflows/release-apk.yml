@@ -54,4 +54,4 @@ jobs:
           gh release create "${GITHUB_REF_NAME}" \
             app/build/outputs/apk/debug/app-debug.apk \
             --title "ZenUI Launcher ${GITHUB_REF_NAME}" \
-            --notes "Initial test APK for manual installation. This APK is signed with a debug key and is not intended for Play Store distribution or stable upgrades."
+            --notes "Test APK for manual installation. This APK is signed with a debug key and is not intended for Play Store distribution."
