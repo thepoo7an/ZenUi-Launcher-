@@ -7,6 +7,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.media.AudioManager
@@ -18,6 +19,7 @@ import android.os.Build
 import android.os.Environment
 import android.os.StatFs
 import android.provider.Settings
+import androidx.core.net.toUri
 import com.zenui.launcher.model.ControlCenterState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
@@ -25,6 +27,13 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.withContext
 
+/**
+ * Thermal-friendly system control repository optimized for low-power Snapdragon 625 / Android 8 devices:
+ * - Never wakes CameraManager HAL on launcher startup (checks FEATURE_CAMERA_FLASH via PackageManager,
+ *   and queries cameraIdList lazily only when the user actually taps Flashlight).
+ * - Filters noisy ACTION_BATTERY_CHANGED broadcasts so 0.1°C / 1mV jitter NEVER triggers CPU wakeups.
+ * - Executes full snapshots off the main thread on Dispatchers.IO.
+ */
 class SystemControlRepository(private val context: Context) {
 
     private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
@@ -32,22 +41,44 @@ class SystemControlRepository(private val context: Context) {
     private val cameraManager = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
     private val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
 
+    private val deviceHasFlash: Boolean by lazy {
+        runCatching {
+            context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_FLASH)
+        }.getOrDefault(false)
+    }
+
+    @Volatile
     private var torchEnabledState = false
 
-    private val flashCameraId: String? by lazy {
-        runCatching {
+    @Volatile
+    private var cachedFlashCameraId: String? = null
+    @Volatile
+    private var flashCameraResolved = false
+
+    private fun resolveFlashCameraId(): String? {
+        if (flashCameraResolved) return cachedFlashCameraId
+        cachedFlashCameraId = runCatching {
             cameraManager.cameraIdList.firstOrNull { id ->
                 val chars = cameraManager.getCameraCharacteristics(id)
                 chars.get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
             }
         }.getOrNull()
+        flashCameraResolved = true
+        return cachedFlashCameraId
     }
 
+    suspend fun readSnapshotAsync(currentBrightness: Float? = null): ControlCenterState =
+        withContext(Dispatchers.IO) {
+            readSnapshot(currentBrightness)
+        }
+
     fun readSnapshot(currentBrightness: Float? = null): ControlCenterState {
-        val activeNetwork = connectivityManager.activeNetwork
-        val caps = connectivityManager.getNetworkCapabilities(activeNetwork)
-        val wifiConnected = caps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
-        val mobileConnected = caps?.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) == true
+        val (wifiConnected, mobileConnected) = runCatching {
+            val activeNetwork = connectivityManager.activeNetwork
+            val caps = connectivityManager.getNetworkCapabilities(activeNetwork)
+            (caps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true) to
+                (caps?.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) == true)
+        }.getOrDefault(false to false)
 
         val btEnabled = runCatching {
             val btManager = context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager
@@ -124,7 +155,7 @@ class SystemControlRepository(private val context: Context) {
             isAutoRotate = autoRotate,
             ringerMode = runCatching { audioManager.ringerMode }.getOrDefault(AudioManager.RINGER_MODE_NORMAL),
             isTorchOn = torchEnabledState,
-            hasFlashUnit = flashCameraId != null,
+            hasFlashUnit = deviceHasFlash,
             mediaVolumeFraction = volFraction,
             brightnessFraction = sysBrightness,
             batteryPercentage = batteryPct,
@@ -140,22 +171,47 @@ class SystemControlRepository(private val context: Context) {
     }
 
     suspend fun performQuickOptimize(currentBrightness: Float? = null): ControlCenterState =
-        withContext(Dispatchers.Default) {
+        withContext(Dispatchers.IO) {
             System.gc()
             readSnapshot(currentBrightness)
         }
 
+    /**
+     * Emits only meaningful user-visible state transitions (battery % change, charging state change,
+     * ringer mode, airplane mode) to prevent continuous CPU wakeups from Android 8 battery sensor jitter.
+     */
     fun observeSystemEvents(): Flow<Unit> = callbackFlow {
+        var lastPct = -1
+        var lastCharging: Boolean? = null
+        var lastWholeTemp = -1
+
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(ctx: Context?, intent: Intent?) {
-                trySend(Unit)
+                val action = intent?.action ?: return
+                if (action == Intent.ACTION_BATTERY_CHANGED) {
+                    val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+                    val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
+                    val pct = if (scale > 0 && level >= 0) ((level * 100) / scale).coerceIn(0, 100) else lastPct
+                    val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
+                    val charging = status == BatteryManager.BATTERY_STATUS_CHARGING ||
+                        status == BatteryManager.BATTERY_STATUS_FULL
+                    val wholeTemp = intent.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) / 10
+
+                    if (pct != lastPct || charging != lastCharging || kotlin.math.abs(wholeTemp - lastWholeTemp) >= 1) {
+                        lastPct = pct
+                        lastCharging = charging
+                        lastWholeTemp = wholeTemp
+                        trySend(Unit)
+                    }
+                } else {
+                    trySend(Unit)
+                }
             }
         }
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_BATTERY_CHANGED)
             addAction(AudioManager.RINGER_MODE_CHANGED_ACTION)
             addAction(Intent.ACTION_AIRPLANE_MODE_CHANGED)
-            addAction("android.media.VOLUME_CHANGED_ACTION")
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
@@ -168,7 +224,8 @@ class SystemControlRepository(private val context: Context) {
     }
 
     fun toggleFlashlight(): Boolean {
-        val camId = flashCameraId ?: return false
+        if (!deviceHasFlash) return false
+        val camId = resolveFlashCameraId() ?: return false
         val next = !torchEnabledState
         return runCatching {
             cameraManager.setTorchMode(camId, next)
@@ -183,6 +240,16 @@ class SystemControlRepository(private val context: Context) {
         runCatching {
             audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, target, 0)
         }
+    }
+
+    fun adjustMediaVolumeByStep(delta: Int): Float {
+        val max = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+        val cur = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
+        val next = (cur + delta).coerceIn(0, max)
+        runCatching {
+            audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, next, 0)
+        }
+        return (next.toFloat() / max.toFloat()).coerceIn(0f, 1f)
     }
 
     fun cycleRingerMode(): Boolean {
@@ -244,6 +311,10 @@ class SystemControlRepository(private val context: Context) {
         startSafe(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
+    fun openAccessibilitySettings() {
+        startSafe(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
     fun openSettingsAction(settingsAction: String) {
         val intent = Intent(settingsAction).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (!startSafe(intent)) {
@@ -261,7 +332,7 @@ class SystemControlRepository(private val context: Context) {
         if (!startSafe(webSearchIntent)) {
             val browserIntent = Intent(
                 Intent.ACTION_VIEW,
-                Uri.parse("https://www.google.com/search?q=${Uri.encode(clean)}")
+                "https://www.google.com/search?q=${Uri.encode(clean)}".toUri()
             ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             startSafe(browserIntent)
         }

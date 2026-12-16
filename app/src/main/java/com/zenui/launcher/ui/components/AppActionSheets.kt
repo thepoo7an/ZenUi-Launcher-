@@ -60,7 +60,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
@@ -88,9 +87,9 @@ import kotlinx.coroutines.delay
 fun AppIconBadge(
     app: InstalledApp,
     iconShape: ZenIconShape,
+    modifier: Modifier = Modifier,
     iconPackStyle: ZenIconPackStyle = ZenIconPackStyle.TRANSLUCENT,
-    size: Dp = 52.dp,
-    modifier: Modifier = Modifier
+    size: Dp = 52.dp
 ) {
     val grayscaleFilter = remember {
         ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0.08f) })
@@ -179,10 +178,10 @@ fun AppIconBadge(
 
         ZenIconPackStyle.ORIGINAL -> {
             Modifier
-                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f))
+                .background(Color.White.copy(alpha = 0.08f))
                 .border(
-                    width = 0.75.dp,
-                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),
+                    width = 0.5.dp,
+                    color = Color.White.copy(alpha = 0.22f),
                     shape = shape
                 )
         }
@@ -196,7 +195,7 @@ fun AppIconBadge(
         contentAlignment = Alignment.Center
     ) {
         if (app.icon != null) {
-            val insetPadding = if (isGlassStyle) (size * 0.13f).coerceAtLeast(2.dp) else 0.dp
+            val insetPadding = if (isGlassStyle) (size * 0.11f).coerceAtLeast(2.dp) else 0.dp
             val activeFilter = when (iconPackStyle) {
                 ZenIconPackStyle.ORIGINAL -> null
                 ZenIconPackStyle.TRANSLUCENT -> translucentColorFilter
@@ -207,12 +206,16 @@ fun AppIconBadge(
                 bitmap = app.icon,
                 contentDescription = app.displayLabel,
                 colorFilter = activeFilter,
+                alpha = if (isGlassStyle) 0.92f else 1f,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(insetPadding)
-                    .clip(shape)
-                    .alpha(if (isGlassStyle) 0.88f else 1f)
+                modifier = if (isGlassStyle) {
+                    Modifier
+                        .fillMaxSize()
+                        .padding(insetPadding)
+                        .clip(shape)
+                } else {
+                    Modifier.fillMaxSize()
+                }
             )
         } else {
             Text(
@@ -227,12 +230,12 @@ fun AppIconBadge(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(size * 0.48f)
+                    .height(size * 0.44f)
                     .align(Alignment.TopCenter)
                     .background(
                         Brush.verticalGradient(
                             colors = listOf(
-                                Color.White.copy(alpha = if (isTranslucent) 0.26f else 0.20f),
+                                Color.White.copy(alpha = if (isTranslucent) 0.24f else 0.18f),
                                 Color.Transparent
                             )
                         )

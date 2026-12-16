@@ -2,16 +2,8 @@
 <resources>
     <string name="app_name">ZenUI Launcher</string>
 
-    <!-- Greetings -->
-    <string name="greeting_morning">Good Morning</string>
-    <string name="greeting_afternoon">Good Afternoon</string>
-    <string name="greeting_evening">Good Evening</string>
-    <string name="greeting_night">Good Night</string>
-
     <!-- ASUS ZenUI Home & Glance -->
     <string name="zenui_brand_badge">ASUS ZENUI</string>
-    <string name="home_search_pill_hint">Search apps &amp; controls…</string>
-    <string name="home_swipe_hints">Swipe down: Control Center • Swipe up: Apps</string>
     <string name="daily_intention_label">QUICK MEMO &amp; FOCUS</string>
     <string name="daily_intention_placeholder">Tap to pin a daily memo or focus goal…</string>
     <string name="daily_intention_dialog_title">Daily Memo</string>
@@ -21,11 +13,10 @@
     <string name="glance_title">ZenUI System Hub</string>
     <string name="glance_system_mode">System Mode</string>
     <string name="glance_device_health">Device Monitor</string>
-    <string name="glance_ram_label">Memory (RAM)</string>
+    <string name="glance_ram_label">System RAM (OS + Apps)</string>
     <string name="glance_storage_label">Storage</string>
     <string name="glance_battery_label">Battery</string>
     <string name="glance_temp_label">Battery Temp</string>
-    <string name="glance_health_label">Health</string>
     <string name="glance_boost_button">Boost &amp; Refresh</string>
     <string name="glance_boosting">Optimizing…</string>
     <string name="glance_boost_done">Memory refreshed • %1$.1f GB free</string>
@@ -42,12 +33,8 @@
     <!-- Control Center -->
     <string name="cc_title">Control Center</string>
     <string name="cc_internet">Internet</string>
-    <string name="cc_wifi_connected">Wi-Fi Connected</string>
     <string name="cc_mobile_connected">Mobile Data</string>
-    <string name="cc_offline">Tap to connect</string>
     <string name="cc_bluetooth">Bluetooth</string>
-    <string name="cc_state_on">On</string>
-    <string name="cc_state_off">Off</string>
     <string name="cc_flashlight">Flashlight</string>
     <string name="cc_sound_ring">Ring</string>
     <string name="cc_sound_vibrate">Vibrate</string>
@@ -66,15 +53,11 @@
     <string name="cc_no_flash_available">No camera flash detected on this device</string>
 
     <!-- Navigation / Actions -->
-    <string name="nav_home">Home</string>
-    <string name="nav_apps">Apps</string>
-    <string name="nav_focus">Focus</string>
     <string name="nav_settings">Style</string>
     <string name="action_save">Save</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_clear">Clear</string>
     <string name="action_back">Back</string>
-    <string name="action_search">Search apps</string>
     <string name="action_close">Close</string>
 
     <!-- App Drawer -->
@@ -82,7 +65,10 @@
     <string name="drawer_search_placeholder">Search installed apps…</string>
     <string name="drawer_empty_search_title">No matching apps</string>
     <string name="drawer_empty_search_subtitle">Try another keyword or inspect hidden apps in ZenUI Style.</string>
-    <string name="drawer_apps_count">%1$d apps</string>
+    <plurals name="drawer_apps_count">
+        <item quantity="one">%1$d app</item>
+        <item quantity="other">%1$d apps</item>
+    </plurals>
     <string name="drawer_toggle_layout">Switch grid or list layout</string>
 
     <!-- App Action Sheet -->
@@ -110,7 +96,6 @@
     <string name="edge_tool_utilities_label">QUICK TOOLS</string>
     <string name="edge_tool_calculator">Calculator</string>
     <string name="edge_tool_edit_apps">Customize Edge Apps</string>
-    <string name="edge_tool_done">Done</string>
     <string name="settings_edge_tool">ASUS Edge Tool</string>
     <string name="settings_edge_tool_desc">Show quick floating edge handle on Home screen</string>
     <string name="settings_edge_tool_side">Edge Handle Side</string>
@@ -145,7 +130,7 @@
     <string name="focus_resume">Resume</string>
     <string name="focus_reset">Reset</string>
     <string name="focus_tab_timer">Focus Timer</string>
-    <string name="focus_tab_breathe">4-7-8 Breathe</string>
+    <string name="focus_tab_breathe">4–7–8 Breathe</string>
     <string name="focus_complete_title">Session Complete</string>
     <string name="focus_complete_subtitle">Well done. Take a calm moment before returning.</string>
     <string name="breathe_phase_inhale">Inhale</string>
@@ -169,8 +154,8 @@
     <string name="status_bar_open_cc_desc">Open ASUS Control Center from status bar</string>
     <string name="settings_clock_style_label">Home Clock Style</string>
     <string name="settings_double_tap_label">Home Double-Tap Gesture</string>
-    <string name="settings_lock_on_launch">Liquid Lock Screen on Open</string>
-    <string name="settings_lock_on_launch_desc">Display iOS 27 Liquid Glass lock screen whenever launcher opens</string>
+    <string name="settings_lock_on_launch">iOS Lock Screen on Wake</string>
+    <string name="settings_lock_on_launch_desc">Show the iOS Liquid Lock Screen automatically when you lock and wake your phone</string>
     <string name="lock_swipe_unlock">Swipe up to unlock</string>
     <string name="lock_standby_label">StandBy</string>
     <string name="lock_night_tint">Night Tint</string>
@@ -181,15 +166,23 @@
     <string name="home_clock_switched">Clock style: %1$s</string>
     <string name="live_capsule_focus">Focus</string>
     <string name="live_capsule_torch">Torch On</string>
-    <string name="settings_wallpaper_label">ASUS Wallpaper Gallery</string>
+    <string name="ios_search_label">Search</string>
+    <string name="ios_volume_hud_desc">Volume control</string>
+    <string name="settings_section_fingerprint">Fingerprint Sensor Gestures</string>
+    <string name="settings_fingerprint_mode_label">Fingerprint Swipe Action</string>
+    <string name="settings_fingerprint_enable_service">Enable Fingerprint Gesture Service</string>
+    <string name="settings_fingerprint_service_active">Service active — swipe your fingerprint sensor</string>
+    <string name="settings_fingerprint_service_inactive">Tap to enable ZenUI Fingerprint Gestures in Android Accessibility</string>
+    <string name="settings_fingerprint_hw_supported">Hardware swipe sensor detected</string>
+    <string name="settings_fingerprint_hw_unsupported">Sensor hardware swipe not reported by firmware (requires OEM swipe support)</string>
+    <string name="accessibility_fingerprint_description">Enables fingerprint sensor swipe gestures (such as scrolling pages or opening Control Center) on Android 8+ devices with swipe-capable fingerprint hardware.</string>
+    <string name="settings_wallpaper_label">Wallpaper Gallery</string>
     <string name="settings_grid_columns">Compact 5-Column Grid</string>
     <string name="settings_grid_columns_desc">Show 5 icons per row instead of 4 on Home</string>
-    <string name="settings_drawer_grid">App Drawer Grid View</string>
-    <string name="settings_drawer_grid_desc">Display apps in ASUS icon grid instead of A–Z list</string>
+    <string name="settings_drawer_grid">App Library Grid View</string>
+    <string name="settings_drawer_grid_desc">Display apps in icon grid instead of A–Z list</string>
     <string name="settings_clock_24h">24-Hour Clock</string>
     <string name="settings_clock_24h_desc">Display time in 24-hour format across Home and Control Center</string>
-    <string name="settings_monochrome_icons">Monochrome Icon Filter</string>
-    <string name="settings_monochrome_icons_desc">Apply calm grayscale toning to app icons</string>
     <string name="settings_hidden_apps">Hidden Apps (%1$d)</string>
     <string name="settings_hidden_apps_empty">No apps are currently hidden</string>
     <string name="settings_mindful_apps">Mindful Pause Apps (%1$d)</string>
@@ -199,9 +192,9 @@
     <string name="settings_set_default_launcher">Set as Default Home Launcher</string>
     <string name="settings_set_default_launcher_desc">Make ZenUI Launcher your primary Android Home screen</string>
     <string name="settings_open_android_settings">Open Android System Settings</string>
-    <string name="settings_open_android_settings_desc">Configure device-wide display, wallpaper, and theme options</string>
+    <string name="settings_open_android_settings_desc">Configure device-wide display, wallpaper, and lock screen options</string>
     <string name="settings_refresh_apps">Refresh Installed Apps</string>
     <string name="settings_refresh_apps_desc">Rescan all launchable apps and categories</string>
-    <string name="settings_android_scope_note">Android security restricts third-party apps from replacing the OS notification shade inside other apps. ZenUI Launcher applies the full ASUS ZenUI desktop, System Hub, and swipe-down Control Center across your home experience.</string>
+    <string name="settings_android_scope_note">Tip: For iOS Lock Screen to appear exclusively on wake without Android\'s built-in lock screen underneath, set Android Screen Lock to Swipe/None in System Settings. Fingerprint swipe scrolling requires Android 8+ and a swipe-capable fingerprint sensor.</string>
     <string name="error_launch_failed">Unable to launch %1$s</string>
 </resources>

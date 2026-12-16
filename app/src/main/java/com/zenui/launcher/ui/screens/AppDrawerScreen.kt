@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -38,6 +37,7 @@ import androidx.compose.material.icons.automirrored.outlined.ViewList
 import androidx.compose.material.icons.outlined.Calculate
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.CreateNewFolder
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.PushPin
@@ -64,6 +64,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -93,6 +94,7 @@ fun AppDrawerScreen(
     onClearSearch: () -> Unit,
     onSelectCategory: (AppCategory) -> Unit,
     onToggleGridMode: (Boolean) -> Unit,
+    onCreateFolderClick: () -> Unit,
     onAppClick: (InstalledApp) -> Unit,
     onAppLongClick: (InstalledApp) -> Unit,
     onCopyMathResult: (String) -> Unit,
@@ -179,10 +181,24 @@ fun AppDrawerScreen(
                     color = MaterialTheme.colorScheme.surface.copy(alpha = 0.65f)
                 ) {
                     Text(
-                        text = stringResource(R.string.drawer_apps_count, uiState.visibleDrawerApps.size),
+                        text = pluralStringResource(
+                            R.plurals.drawer_apps_count,
+                            uiState.visibleDrawerApps.size,
+                            uiState.visibleDrawerApps.size
+                        ),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                    )
+                }
+                IconButton(
+                    onClick = onCreateFolderClick,
+                    modifier = Modifier.testTag("drawer_new_folder_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.CreateNewFolder,
+                        contentDescription = stringResource(R.string.folder_new),
+                        tint = MaterialTheme.colorScheme.onBackground
                     )
                 }
                 IconButton(
@@ -198,7 +214,7 @@ fun AppDrawerScreen(
                 }
             }
 
-            // ASUS Pill Search Field
+            // iOS Spotlight Frosted Glass Search Field
             OutlinedTextField(
                 value = uiState.searchQuery,
                 onValueChange = onSearchQueryChange,
@@ -213,7 +229,7 @@ fun AppDrawerScreen(
                     Icon(
                         imageVector = Icons.Outlined.Search,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 },
                 trailingIcon = {
@@ -230,12 +246,12 @@ fun AppDrawerScreen(
                         }
                     }
                 },
-                shape = CircleShape,
+                shape = RoundedCornerShape(18.dp),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f),
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.60f),
-                    focusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f),
-                    unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+                    focusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f),
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.62f),
+                    focusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.72f),
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.28f)
                 ),
                 modifier = Modifier
                     .fillMaxWidth()

@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.zenui.launcher.model.AsusSystemMode
 import com.zenui.launcher.model.EdgeToolSide
+import com.zenui.launcher.model.FingerprintGestureMode
 import com.zenui.launcher.model.HomeDoubleTapAction
 import com.zenui.launcher.model.LauncherPreferences
 import com.zenui.launcher.model.ZenAccentPalette
@@ -39,11 +40,12 @@ class PreferencesRepository(private val context: Context) {
         val THEME_STYLE = stringPreferencesKey("theme_style")
         val ACCENT_PALETTE = stringPreferencesKey("accent_palette")
         val ICON_SHAPE = stringPreferencesKey("icon_shape")
-        val ICON_PACK_STYLE = stringPreferencesKey("icon_pack_style")
+        val ICON_PACK_STYLE = stringPreferencesKey("icon_pack_style_v2")
         val STATUS_BAR_MODE = stringPreferencesKey("status_bar_mode")
         val CLOCK_STYLE = stringPreferencesKey("clock_style")
         val DOUBLE_TAP_ACTION = stringPreferencesKey("double_tap_action")
-        val SHOW_LOCK_ON_LAUNCH = booleanPreferencesKey("show_lock_on_launch")
+        val SHOW_LOCK_ON_LAUNCH = booleanPreferencesKey("show_lock_on_wake_v2")
+        val FINGERPRINT_GESTURE_MODE = stringPreferencesKey("fingerprint_gesture_mode")
         val WALLPAPER = stringPreferencesKey("wallpaper_v2")
         val SYSTEM_MODE = stringPreferencesKey("system_mode")
         val GRID_COLUMNS = intPreferencesKey("grid_columns")
@@ -51,7 +53,7 @@ class PreferencesRepository(private val context: Context) {
         val USE_24_HOUR_CLOCK = booleanPreferencesKey("use_24_hour_clock")
         val SHOW_APP_ICONS = booleanPreferencesKey("show_app_icons")
         val MONOCHROME_ICONS = booleanPreferencesKey("monochrome_icons")
-        val EDGE_TOOL_ENABLED = booleanPreferencesKey("edge_tool_enabled")
+        val EDGE_TOOL_ENABLED = booleanPreferencesKey("edge_tool_enabled_v2")
         val EDGE_TOOL_SIDE = stringPreferencesKey("edge_tool_side")
         val DAILY_INTENTION = stringPreferencesKey("daily_intention")
         val PINNED_PACKAGES_JSON = stringPreferencesKey("pinned_packages_v2_json")
@@ -80,7 +82,7 @@ class PreferencesRepository(private val context: Context) {
         val legacyMono = prefs[Keys.MONOCHROME_ICONS] ?: false
         val iconPackStyle = prefs[Keys.ICON_PACK_STYLE]?.let {
             runCatching { ZenIconPackStyle.valueOf(it) }.getOrNull()
-        } ?: if (legacyMono) ZenIconPackStyle.MONOCHROME else ZenIconPackStyle.TRANSLUCENT
+        } ?: if (legacyMono) ZenIconPackStyle.MONOCHROME else ZenIconPackStyle.ORIGINAL
 
         val statusBarMode = prefs[Keys.STATUS_BAR_MODE]?.let {
             runCatching { ZenStatusBarMode.valueOf(it) }.getOrNull()
@@ -93,6 +95,10 @@ class PreferencesRepository(private val context: Context) {
         val doubleTapAction = prefs[Keys.DOUBLE_TAP_ACTION]?.let {
             runCatching { HomeDoubleTapAction.valueOf(it) }.getOrNull()
         } ?: HomeDoubleTapAction.LOCK_SCREEN
+
+        val fingerprintGestureMode = prefs[Keys.FINGERPRINT_GESTURE_MODE]?.let {
+            runCatching { FingerprintGestureMode.valueOf(it) }.getOrNull()
+        } ?: FingerprintGestureMode.SCROLL_SCREEN
 
         val wallpaper = prefs[Keys.WALLPAPER]?.let {
             runCatching { ZenWallpaper.valueOf(it) }.getOrNull()
@@ -134,7 +140,8 @@ class PreferencesRepository(private val context: Context) {
             statusBarMode = statusBarMode,
             clockStyle = clockStyle,
             doubleTapAction = doubleTapAction,
-            showLockScreenOnLaunch = prefs[Keys.SHOW_LOCK_ON_LAUNCH] ?: false,
+            showLockScreenOnLaunch = prefs[Keys.SHOW_LOCK_ON_LAUNCH] ?: true,
+            fingerprintGestureMode = fingerprintGestureMode,
             wallpaper = wallpaper,
             systemMode = systemMode,
             gridColumns = (prefs[Keys.GRID_COLUMNS] ?: 4).coerceIn(4, 5),
@@ -142,7 +149,7 @@ class PreferencesRepository(private val context: Context) {
             use24HourClock = prefs[Keys.USE_24_HOUR_CLOCK] ?: false,
             showAppIcons = prefs[Keys.SHOW_APP_ICONS] ?: true,
             monochromeIcons = iconPackStyle == ZenIconPackStyle.MONOCHROME,
-            edgeToolEnabled = prefs[Keys.EDGE_TOOL_ENABLED] ?: true,
+            edgeToolEnabled = prefs[Keys.EDGE_TOOL_ENABLED] ?: false,
             edgeToolSide = edgeSide,
             dailyIntention = prefs[Keys.DAILY_INTENTION] ?: "",
             pinnedPackages = pinnedPackages,
@@ -189,6 +196,10 @@ class PreferencesRepository(private val context: Context) {
 
     suspend fun setShowLockScreenOnLaunch(enabled: Boolean) {
         context.zenLauncherDataStore.edit { it[Keys.SHOW_LOCK_ON_LAUNCH] = enabled }
+    }
+
+    suspend fun setFingerprintGestureMode(mode: FingerprintGestureMode) {
+        context.zenLauncherDataStore.edit { it[Keys.FINGERPRINT_GESTURE_MODE] = mode.name }
     }
 
     suspend fun setWallpaper(wallpaper: ZenWallpaper) {

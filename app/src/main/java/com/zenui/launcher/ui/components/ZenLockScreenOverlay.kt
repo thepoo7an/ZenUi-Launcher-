@@ -217,11 +217,17 @@ private fun LiquidGlassLockScreen(
     ) {
         val isCompactHeight = maxHeight < 700.dp
 
-        // Full-bleed Wallpaper with iOS 27 atmospheric liquid glass depth
-        ZenBackdrop(
-            wallpaper = preferences.wallpaper,
-            isDarkTheme = isDarkTheme,
-            dimStrength = 0.20f
+        // Lightweight atmospheric scrim over the already-rendered root wallpaper (zero double bitmap/overdraw)
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        0.0f to Color.Black.copy(alpha = if (isDarkTheme) 0.42f else 0.24f),
+                        0.45f to Color.Black.copy(alpha = if (isDarkTheme) 0.24f else 0.14f),
+                        1.0f to Color.Black.copy(alpha = if (isDarkTheme) 0.52f else 0.32f)
+                    )
+                )
         )
 
         Box(
@@ -231,7 +237,7 @@ private fun LiquidGlassLockScreen(
                 .alpha(1f - unlockProgress * 0.55f)
                 .displayCutoutPadding()
                 .navigationBarsPadding()
-                .padding(horizontal = 24.dp, vertical = if (isCompactHeight) 14.dp else 22.dp)
+                .padding(horizontal = 24.dp, vertical = if (isCompactHeight) 10.dp else 18.dp)
         ) {
             Column(
                 modifier = Modifier
@@ -240,28 +246,35 @@ private fun LiquidGlassLockScreen(
                     .align(Alignment.TopCenter),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Spacer(modifier = Modifier.height(if (isCompactHeight) 22.dp else 36.dp))
-
-                // Top Lock Glyph + Date Header
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                // Top iOS Dynamic Island Lock Pill
+                Box(
+                    modifier = Modifier
+                        .width(86.dp)
+                        .height(22.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFF050608))
+                        .border(0.75.dp, Color.White.copy(alpha = 0.22f), CircleShape),
+                    contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Lock,
                         contentDescription = null,
                         tint = Color.White.copy(alpha = 0.85f),
-                        modifier = Modifier.size(15.dp)
-                    )
-                    Text(
-                        text = fullDateText,
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.Medium,
-                            letterSpacing = 0.3.sp
-                        ),
-                        color = Color.White.copy(alpha = 0.90f)
+                        modifier = Modifier.size(12.dp)
                     )
                 }
+
+                Spacer(modifier = Modifier.height(if (isCompactHeight) 18.dp else 30.dp))
+
+                // Date Header
+                Text(
+                    text = fullDateText,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.Medium,
+                        letterSpacing = 0.3.sp
+                    ),
+                    color = Color.White.copy(alpha = 0.92f)
+                )
 
                 Spacer(modifier = Modifier.height(if (isCompactHeight) 4.dp else 8.dp))
 

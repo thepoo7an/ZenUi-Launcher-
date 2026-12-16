@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagRequestFingerprintGestures"
+    android:canPerformGestures="true"
+    android:canRequestFingerprintGestures="true"
+    android:description="@string/accessibility_fingerprint_description"
+    android:notificationTimeout="100"
+    tools:targetApi="o" />

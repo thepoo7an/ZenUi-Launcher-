@@ -33,9 +33,9 @@ val ZenShapes = Shapes(
 )
 
 fun zenIconShape(iconShape: ZenIconShape): Shape = when (iconShape) {
-    ZenIconShape.SQUIRCLE -> RoundedCornerShape(28)
+    ZenIconShape.SQUIRCLE -> RoundedCornerShape(24)
     ZenIconShape.CIRCLE -> CircleShape
-    ZenIconShape.ROUNDED -> RoundedCornerShape(18)
+    ZenIconShape.ROUNDED -> RoundedCornerShape(16)
     ZenIconShape.TEARDROP -> RoundedCornerShape(
         topStartPercent = 50,
         topEndPercent = 50,

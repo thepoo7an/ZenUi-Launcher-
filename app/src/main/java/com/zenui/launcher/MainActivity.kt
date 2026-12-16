@@ -1,11 +1,20 @@
 package com.zenui.launcher
 
+import android.app.KeyguardManager
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
+import android.view.KeyEvent
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -41,7 +50,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -50,6 +58,8 @@ import com.zenui.launcher.model.EdgeToolSide
 import com.zenui.launcher.model.HomeDoubleTapAction
 import com.zenui.launcher.model.LauncherRoute
 import com.zenui.launcher.model.ZenStatusBarMode
+import com.zenui.launcher.service.FingerprintLauncherEvent
+import com.zenui.launcher.service.ZenFingerprintGestureService
 import com.zenui.launcher.ui.LauncherViewModel
 import com.zenui.launcher.ui.components.AppActionsBottomSheet
 import com.zenui.launcher.ui.components.AsusControlCenterOverlay
@@ -58,6 +68,7 @@ import com.zenui.launcher.ui.components.AsusZenStatusBar
 import com.zenui.launcher.ui.components.CreateFolderDialog
 import com.zenui.launcher.ui.components.DailyIntentionDialog
 import com.zenui.launcher.ui.components.FolderPickerDialog
+import com.zenui.launcher.ui.components.IosVolumeHudOverlay
 import com.zenui.launcher.ui.components.MindfulPauseOverlay
 import com.zenui.launcher.ui.components.RenameAppDialog
 import com.zenui.launcher.ui.components.ZenBackdrop
@@ -69,16 +80,32 @@ import com.zenui.launcher.ui.screens.HomeScreen
 import com.zenui.launcher.ui.screens.SettingsScreen
 import com.zenui.launcher.ui.theme.ZenUILauncherTheme
 import com.zenui.launcher.ui.theme.isZenDarkTheme
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 
 class MainActivity : ComponentActivity() {
+    private val launcherViewModel: LauncherViewModel by viewModels()
+    private var appliedEdgeToEdgeDark: Boolean? = null
     private var lastDarkTheme: Boolean = true
     private var lastStatusBarMode: ZenStatusBarMode = ZenStatusBarMode.ZENUI_CUSTOM
+    private var screenOffReceiver: BroadcastReceiver? = null
+    private val _homePressedEvents = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    private val homePressedEvents: SharedFlow<Unit> = _homePressedEvents.asSharedFlow()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
+        )
+        appliedEdgeToEdgeDark = true
+        registerScreenOffLockReceiver()
+
         setContent {
             ZenLauncherRoot(
+                viewModel = launcherViewModel,
+                homePressedEvents = homePressedEvents,
                 onSystemBarsStyleChanged = { dark, statusBarMode ->
                     lastDarkTheme = dark
                     lastStatusBarMode = statusBarMode
@@ -90,26 +117,130 @@ class MainActivity : ComponentActivity() {
                         lp.screenBrightness = fraction.coerceIn(0.08f, 1f)
                         window.attributes = lp
                     }
+                },
+                onShowWhenLockedChanged = { enabled ->
+                    applyShowWhenLocked(enabled)
+                },
+                onRequestDismissKeyguard = {
+                    dismissSystemKeyguardIfLocked()
                 }
             )
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        ZenFingerprintGestureService.isLauncherInForeground = true
+    }
+
+    override fun onPause() {
+        ZenFingerprintGestureService.isLauncherInForeground = false
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        screenOffReceiver?.let { receiver ->
+            runCatching { unregisterReceiver(receiver) }
+        }
+        screenOffReceiver = null
+        super.onDestroy()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_HOME)) {
+            _homePressedEvents.tryEmit(Unit)
+        }
+    }
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        return when (keyCode) {
+            KeyEvent.KEYCODE_VOLUME_UP -> {
+                launcherViewModel.onHardwareVolumeKey(volumeUp = true)
+                true
+            }
+
+            KeyEvent.KEYCODE_VOLUME_DOWN -> {
+                launcherViewModel.onHardwareVolumeKey(volumeUp = false)
+                true
+            }
+
+            else -> super.onKeyDown(keyCode, event)
+        }
+    }
+
+    override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean {
+        return when (keyCode) {
+            KeyEvent.KEYCODE_VOLUME_UP,
+            KeyEvent.KEYCODE_VOLUME_DOWN -> true
+
+            else -> super.onKeyUp(keyCode, event)
         }
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) {
-            applySystemBarConfiguration(lastDarkTheme, lastStatusBarMode)
+            applyStatusBarVisibilityOnly(lastDarkTheme, lastStatusBarMode)
+        }
+    }
+
+    private fun registerScreenOffLockReceiver() {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                if (intent?.action == Intent.ACTION_SCREEN_OFF) {
+                    if (launcherViewModel.uiState.value.preferences.showLockScreenOnLaunch) {
+                        launcherViewModel.openLockScreen(standByMode = false)
+                    }
+                }
+            }
+        }
+        screenOffReceiver = receiver
+        val filter = IntentFilter(Intent.ACTION_SCREEN_OFF)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            registerReceiver(receiver, filter)
+        }
+    }
+
+    private fun applyShowWhenLocked(enabled: Boolean) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            setShowWhenLocked(enabled)
+        } else {
+            @Suppress("DEPRECATION")
+            if (enabled) {
+                window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED)
+            } else {
+                window.clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED)
+            }
+        }
+    }
+
+    private fun dismissSystemKeyguardIfLocked() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val km = getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager ?: return
+            if (km.isKeyguardLocked) {
+                runCatching { km.requestDismissKeyguard(this, null) }
+            }
         }
     }
 
     private fun applySystemBarConfiguration(dark: Boolean, statusBarMode: ZenStatusBarMode) {
-        val style = if (dark) {
-            SystemBarStyle.dark(Color.TRANSPARENT)
-        } else {
-            SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+        if (appliedEdgeToEdgeDark != dark) {
+            val style = if (dark) {
+                SystemBarStyle.dark(Color.TRANSPARENT)
+            } else {
+                SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+            }
+            enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+            appliedEdgeToEdgeDark = dark
         }
-        enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+        applyStatusBarVisibilityOnly(dark, statusBarMode)
+    }
 
+    private fun applyStatusBarVisibilityOnly(dark: Boolean, statusBarMode: ZenStatusBarMode) {
         val controller = WindowCompat.getInsetsController(window, window.decorView)
         controller.systemBarsBehavior =
             WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
@@ -127,9 +258,12 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun ZenLauncherRoot(
+    viewModel: LauncherViewModel,
+    homePressedEvents: SharedFlow<Unit>,
     onSystemBarsStyleChanged: (Boolean, ZenStatusBarMode) -> Unit,
     onBrightnessOverride: (Float?) -> Unit,
-    viewModel: LauncherViewModel = viewModel()
+    onShowWhenLockedChanged: (Boolean) -> Unit,
+    onRequestDismissKeyguard: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val isControlCenterOpen by viewModel.isControlCenterOpen.collectAsStateWithLifecycle()
@@ -147,11 +281,17 @@ private fun ZenLauncherRoot(
     val isLockScreenOpen by viewModel.isLockScreenOpen.collectAsStateWithLifecycle()
     val isLockStandByInitial by viewModel.isLockStandByInitial.collectAsStateWithLifecycle()
     val focusSession by viewModel.focusSession.collectAsStateWithLifecycle()
+    val isVolumeHudVisible by viewModel.isVolumeHudVisible.collectAsStateWithLifecycle()
+    val volumeHudToken by viewModel.volumeHudToken.collectAsStateWithLifecycle()
 
     val isDark = isZenDarkTheme(uiState.preferences.themeStyle)
     val statusBarMode = uiState.preferences.statusBarMode
     LaunchedEffect(isDark, statusBarMode) {
         onSystemBarsStyleChanged(isDark, statusBarMode)
+    }
+
+    LaunchedEffect(uiState.preferences.showLockScreenOnLaunch) {
+        onShowWhenLockedChanged(uiState.preferences.showLockScreenOnLaunch)
     }
 
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -173,6 +313,52 @@ private fun ZenLauncherRoot(
     val navController = rememberNavController()
     val snackbarHostState = remember { SnackbarHostState() }
     var autoFocusDrawerSearch by remember { mutableStateOf(false) }
+
+    LaunchedEffect(homePressedEvents) {
+        homePressedEvents.collect {
+            viewModel.closeControlCenter()
+            viewModel.closeEdgeTool()
+            viewModel.closeFolder()
+            viewModel.dismissAppActions()
+            viewModel.dismissFolderPicker()
+            viewModel.dismissCreateFolderDialog()
+            viewModel.dismissRenameDialog()
+            viewModel.dismissIntentionDialog()
+            viewModel.dismissMindfulPause()
+            viewModel.clearSearchQuery()
+            navController.popBackStack(LauncherRoute.Home, inclusive = false)
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        ZenFingerprintGestureService.launcherEvents.collect { event ->
+            val locked = viewModel.isLockScreenOpen.value
+            when (event) {
+                FingerprintLauncherEvent.SWIPE_DOWN -> viewModel.openControlCenter()
+                FingerprintLauncherEvent.SWIPE_UP -> {
+                    if (viewModel.isControlCenterOpen.value) {
+                        viewModel.closeControlCenter()
+                    } else if (!locked) {
+                        autoFocusDrawerSearch = false
+                        viewModel.clearSearchQuery()
+                        navController.navigate(LauncherRoute.Drawer) {
+                            launchSingleTop = true
+                        }
+                    }
+                }
+                FingerprintLauncherEvent.SWIPE_LEFT -> {
+                    if (viewModel.isControlCenterOpen.value) {
+                        viewModel.closeControlCenter()
+                    } else if (!locked) {
+                        navController.popBackStack()
+                    }
+                }
+                FingerprintLauncherEvent.SWIPE_RIGHT -> {
+                    viewModel.openControlCenter()
+                }
+            }
+        }
+    }
 
     LaunchedEffect(snackbarMessage) {
         snackbarMessage?.let { msg ->
@@ -218,7 +404,6 @@ private fun ZenLauncherRoot(
                         onAppClick = viewModel::onAppClicked,
                         onAppLongClick = viewModel::openAppActions,
                         onFolderClick = viewModel::openFolder,
-                        onCreateFolderClick = viewModel::openCreateFolderDialog,
                         onOpenDrawer = {
                             autoFocusDrawerSearch = false
                             viewModel.clearSearchQuery()
@@ -235,7 +420,6 @@ private fun ZenLauncherRoot(
                         },
                         onOpenControlCenter = viewModel::openControlCenter,
                         onOpenEdgeTool = viewModel::openEdgeTool,
-                        onOpenLockScreen = { viewModel.openLockScreen(standByMode = false) },
                         onHomeDoubleTap = {
                             when (uiState.preferences.doubleTapAction) {
                                 HomeDoubleTapAction.LOCK_SCREEN -> viewModel.openLockScreen(standByMode = false)
@@ -279,6 +463,7 @@ private fun ZenLauncherRoot(
                         onClearSearch = viewModel::clearSearchQuery,
                         onSelectCategory = viewModel::selectCategory,
                         onToggleGridMode = viewModel::setDrawerGridMode,
+                        onCreateFolderClick = viewModel::openCreateFolderDialog,
                         onAppClick = viewModel::onAppClicked,
                         onAppLongClick = viewModel::openAppActions,
                         onCopyMathResult = viewModel::copyToClipboard,
@@ -320,6 +505,8 @@ private fun ZenLauncherRoot(
                         onSelectClockStyle = viewModel::setClockStyle,
                         onSelectDoubleTapAction = viewModel::setDoubleTapAction,
                         onToggleLockOnLaunch = viewModel::setShowLockScreenOnLaunch,
+                        onSelectFingerprintMode = viewModel::setFingerprintGestureMode,
+                        onOpenAccessibilitySettings = viewModel::openAccessibilitySettings,
                         onSelectWallpaper = viewModel::setWallpaper,
                         onToggleEdgeTool = viewModel::setEdgeToolEnabled,
                         onSelectEdgeToolSide = viewModel::setEdgeToolSide,
@@ -435,7 +622,10 @@ private fun ZenLauncherRoot(
                     focusState = focusSession,
                     isDarkTheme = isDark,
                     initialStandByMode = isLockStandByInitial,
-                    onUnlock = viewModel::unlockScreen,
+                    onUnlock = {
+                        viewModel.unlockScreen()
+                        onRequestDismissKeyguard()
+                    },
                     onToggleFlashlight = viewModel::onToggleFlashlight,
                     onOpenControlCenter = viewModel::openControlCenter
                 )
@@ -466,6 +656,10 @@ private fun ZenLauncherRoot(
                     onOpenBatterySaver = viewModel::openBatterySaverSettings,
                     onOpenAirplane = viewModel::openAirplaneSettings,
                     onOpenFocusMode = {
+                        if (viewModel.isLockScreenOpen.value) {
+                            viewModel.unlockScreen()
+                            onRequestDismissKeyguard()
+                        }
                         navController.navigate(LauncherRoute.Focus) {
                             launchSingleTop = true
                         }
@@ -477,6 +671,10 @@ private fun ZenLauncherRoot(
                     onSelectIconPackStyle = viewModel::setIconPackStyle,
                     onOpenLockScreen = { viewModel.openLockScreen(standByMode = false) },
                     onOpenStyleStudio = {
+                        if (viewModel.isLockScreenOpen.value) {
+                            viewModel.unlockScreen()
+                            onRequestDismissKeyguard()
+                        }
                         navController.navigate(LauncherRoute.Settings) {
                             launchSingleTop = true
                         }
@@ -554,6 +752,16 @@ private fun ZenLauncherRoot(
                     )
                 }
             }
+
+            // iOS 18 Left-Edge Hardware Volume Bar HUD (works over Home, Lock Screen & Control Center)
+            IosVolumeHudOverlay(
+                visible = isVolumeHudVisible,
+                volumeFraction = uiState.controlCenter.mediaVolumeFraction,
+                lastInteractionToken = volumeHudToken,
+                onVolumeChange = viewModel::onVolumeHudDragged,
+                onAutoHide = viewModel::hideVolumeHud,
+                modifier = Modifier.align(Alignment.TopStart)
+            )
 
             SnackbarHost(
                 hostState = snackbarHostState,

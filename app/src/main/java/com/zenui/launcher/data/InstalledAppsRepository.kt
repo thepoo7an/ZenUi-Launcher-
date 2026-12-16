@@ -16,6 +16,8 @@ import android.os.Build
 import android.provider.Settings
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.scale
 import com.zenui.launcher.model.AppCategory
 import com.zenui.launcher.model.InstalledApp
 import kotlinx.coroutines.Dispatchers
@@ -28,7 +30,12 @@ class InstalledAppsRepository(private val context: Context) {
 
     private val packageManager: PackageManager = context.packageManager
 
-    suspend fun loadLaunchableApps(): List<InstalledApp> = withContext(Dispatchers.IO) {
+    private val iconCache = java.util.concurrent.ConcurrentHashMap<String, ImageBitmap>()
+
+    suspend fun loadLaunchableApps(forceReloadIcons: Boolean = false): List<InstalledApp> = withContext(Dispatchers.IO) {
+        if (forceReloadIcons) {
+            iconCache.clear()
+        }
         val launcherIntent = Intent(Intent.ACTION_MAIN, null).apply {
             addCategory(Intent.CATEGORY_LAUNCHER)
         }
@@ -46,7 +53,7 @@ class InstalledAppsRepository(private val context: Context) {
         val ownPackage = context.packageName
         val seenPackages = HashSet<String>()
 
-        resolveInfos
+        val result = resolveInfos
             .asSequence()
             .filter { info ->
                 val pkg = info.activityInfo.packageName
@@ -57,9 +64,9 @@ class InstalledAppsRepository(private val context: Context) {
                 val activity = info.activityInfo.name
                 val label = info.loadLabel(packageManager)?.toString()?.trim().orEmpty()
                     .ifEmpty { pkg.substringAfterLast('.') }
-                val iconBitmap = runCatching {
+                val iconBitmap = iconCache[pkg] ?: runCatching {
                     drawableToScaledImageBitmap(info.loadIcon(packageManager))
-                }.getOrNull()
+                }.getOrNull()?.also { iconCache[pkg] = it }
                 val category = detectCategory(info.activityInfo.applicationInfo, pkg, label)
 
                 InstalledApp(
@@ -72,6 +79,10 @@ class InstalledAppsRepository(private val context: Context) {
             }
             .sortedBy { it.originalLabel.lowercase() }
             .toList()
+
+        // Evict icons of uninstalled packages so cache never grows unbounded
+        iconCache.keys.retainAll(seenPackages)
+        result
     }
 
     private fun detectCategory(
@@ -86,6 +97,12 @@ class InstalledAppsRepository(private val context: Context) {
                 ApplicationInfo.CATEGORY_AUDIO,
                 ApplicationInfo.CATEGORY_VIDEO,
                 ApplicationInfo.CATEGORY_IMAGE -> return AppCategory.MEDIA
+                ApplicationInfo.CATEGORY_MAPS,
+                ApplicationInfo.CATEGORY_NEWS,
+                ApplicationInfo.CATEGORY_PRODUCTIVITY,
+                ApplicationInfo.CATEGORY_ACCESSIBILITY,
+                ApplicationInfo.CATEGORY_UNDEFINED -> Unit
+                else -> Unit
             }
         }
         val lower = "$pkg $label".lowercase()
@@ -110,13 +127,16 @@ class InstalledAppsRepository(private val context: Context) {
     fun observePackageChanges(): Flow<Unit> = callbackFlow {
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(ctx: Context?, intent: Intent?) {
+                val pkg = intent?.data?.schemeSpecificPart
+                if (pkg != null) {
+                    iconCache.remove(pkg)
+                }
                 trySend(Unit)
             }
         }
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_PACKAGE_ADDED)
             addAction(Intent.ACTION_PACKAGE_REMOVED)
-            addAction(Intent.ACTION_PACKAGE_CHANGED)
             addAction(Intent.ACTION_PACKAGE_REPLACED)
             addDataScheme("package")
         }
@@ -169,20 +189,21 @@ class InstalledAppsRepository(private val context: Context) {
     }
 
     /**
-     * Scales app icons to a uniform 96x96px bitmap to keep RAM usage low and scrolling smooth
-     * on devices with 3GB-4GB RAM (e.g. ASUS ZenFone 3 ZE520KL).
+     * Scales app icons to a uniform 80x80px bitmap (~25KB each) to keep RAM usage minimal
+     * and scrolling 60fps on 3GB RAM devices (e.g. ASUS ZenFone 3 ZE520KL).
      */
     private fun drawableToScaledImageBitmap(drawable: Drawable): ImageBitmap {
-        val targetSize = 96
-        if (drawable is BitmapDrawable && drawable.bitmap != null) {
+        val targetSize = 80
+        if (drawable is BitmapDrawable) {
             val src = drawable.bitmap
-            if (src.width <= targetSize && src.height <= targetSize) {
-                return src.asImageBitmap()
+            if (src != null && !src.isRecycled && src.width > 0 && src.height > 0) {
+                if (src.width <= targetSize && src.height <= targetSize) {
+                    return src.asImageBitmap()
+                }
+                return src.scale(targetSize, targetSize).asImageBitmap()
             }
-            val scaled = Bitmap.createScaledBitmap(src, targetSize, targetSize, true)
-            return scaled.asImageBitmap()
         }
-        val bitmap = Bitmap.createBitmap(targetSize, targetSize, Bitmap.Config.ARGB_8888)
+        val bitmap = createBitmap(targetSize, targetSize, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         drawable.setBounds(0, 0, canvas.width, canvas.height)
         drawable.draw(canvas)

@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
@@ -29,6 +28,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.outlined.Fingerprint
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Refresh
@@ -45,6 +45,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -53,12 +54,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zenui.launcher.R
 import com.zenui.launcher.model.EdgeToolSide
+import com.zenui.launcher.model.FingerprintGestureMode
 import com.zenui.launcher.model.HomeDoubleTapAction
 import com.zenui.launcher.model.InstalledApp
 import com.zenui.launcher.model.ZenAccentPalette
@@ -68,7 +70,9 @@ import com.zenui.launcher.model.ZenIconShape
 import com.zenui.launcher.model.ZenStatusBarMode
 import com.zenui.launcher.model.ZenThemeStyle
 import com.zenui.launcher.model.ZenWallpaper
+import com.zenui.launcher.service.ZenFingerprintGestureService
 import com.zenui.launcher.ui.LauncherUiState
+import com.zenui.launcher.ui.components.rememberWallpaperBitmap
 import com.zenui.launcher.ui.components.wallpaperDrawableRes
 import com.zenui.launcher.ui.components.zenTopBarPadding
 import com.zenui.launcher.ui.theme.zenIconShape
@@ -84,6 +88,8 @@ fun SettingsScreen(
     onSelectClockStyle: (ZenClockStyle) -> Unit,
     onSelectDoubleTapAction: (HomeDoubleTapAction) -> Unit,
     onToggleLockOnLaunch: (Boolean) -> Unit,
+    onSelectFingerprintMode: (FingerprintGestureMode) -> Unit,
+    onOpenAccessibilitySettings: () -> Unit,
     onSelectWallpaper: (ZenWallpaper) -> Unit,
     onToggleEdgeTool: (Boolean) -> Unit,
     onSelectEdgeToolSide: (EdgeToolSide) -> Unit,
@@ -99,6 +105,8 @@ fun SettingsScreen(
     modifier: Modifier = Modifier
 ) {
     val prefs = uiState.preferences
+    val isFpServiceConnected by ZenFingerprintGestureService.isServiceConnected.collectAsStateWithLifecycle()
+    val isFpHardwareAvailable by ZenFingerprintGestureService.isHardwareGestureAvailable.collectAsStateWithLifecycle()
 
     Box(
         modifier = modifier
@@ -572,6 +580,61 @@ fun SettingsScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
 
+            // Section 3.5: Fingerprint Sensor Gestures (Android 8+ Samsung/Pixel style swipe scroll)
+            SectionTitle(text = stringResource(R.string.settings_section_fingerprint))
+
+            Text(
+                text = stringResource(R.string.settings_fingerprint_mode_label),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 6.dp)
+            )
+
+            SingleChoiceSegmentedButtonRow(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+            ) {
+                FingerprintGestureMode.entries.forEachIndexed { idx, mode ->
+                    SegmentedButton(
+                        selected = prefs.fingerprintGestureMode == mode,
+                        onClick = { onSelectFingerprintMode(mode) },
+                        shape = SegmentedButtonDefaults.itemShape(
+                            index = idx,
+                            count = FingerprintGestureMode.entries.size
+                        ),
+                        modifier = Modifier.testTag("setting_fp_mode_${mode.name.lowercase()}")
+                    ) {
+                        Text(mode.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            SettingsCard {
+                val serviceSubtitle = if (isFpServiceConnected) {
+                    val hwNote = when (isFpHardwareAvailable) {
+                        true -> stringResource(R.string.settings_fingerprint_hw_supported)
+                        false -> stringResource(R.string.settings_fingerprint_hw_unsupported)
+                        null -> stringResource(R.string.settings_fingerprint_service_active)
+                    }
+                    "${stringResource(R.string.settings_fingerprint_service_active)} • $hwNote"
+                } else {
+                    stringResource(R.string.settings_fingerprint_service_inactive)
+                }
+
+                SettingsActionRow(
+                    icon = Icons.Outlined.Fingerprint,
+                    title = stringResource(R.string.settings_fingerprint_enable_service),
+                    subtitle = serviceSubtitle,
+                    tag = "setting_fingerprint_accessibility_row",
+                    onClick = onOpenAccessibilitySettings
+                )
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
             // Section 4: Android System Integration
             SectionTitle(text = stringResource(R.string.settings_section_system))
 
@@ -740,9 +803,10 @@ private fun WallpaperPreviewCard(
                 .background(MaterialTheme.colorScheme.background),
             contentAlignment = Alignment.TopEnd
         ) {
-            if (drawableRes != null) {
+            val thumbBitmap = rememberWallpaperBitmap(wallpaper = wallpaper, thumbnail = true)
+            if (drawableRes != null && thumbBitmap != null) {
                 Image(
-                    painter = painterResource(id = drawableRes),
+                    bitmap = thumbBitmap,
                     contentDescription = wallpaper.title,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()

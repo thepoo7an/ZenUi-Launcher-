@@ -91,6 +91,12 @@ enum class EdgeToolSide(val title: String) {
     LEFT("Left")
 }
 
+enum class FingerprintGestureMode(val title: String, val subtitle: String) {
+    OFF("Off", "Fingerprint swipe gestures disabled"),
+    SCROLL_SCREEN("Scroll Screen", "Swipe sensor up/down to scroll pages & feeds"),
+    LAUNCHER_CONTROLS("Quick Controls", "Swipe down for Control Center, up for Apps")
+}
+
 @Serializable
 data class ZenFolderConfig(
     val id: String,
@@ -143,11 +149,12 @@ data class LauncherPreferences(
     val themeStyle: ZenThemeStyle = ZenThemeStyle.DARK,
     val accentPalette: ZenAccentPalette = ZenAccentPalette.WALLPAPER_MONET,
     val iconShape: ZenIconShape = ZenIconShape.SQUIRCLE,
-    val iconPackStyle: ZenIconPackStyle = ZenIconPackStyle.TRANSLUCENT,
+    val iconPackStyle: ZenIconPackStyle = ZenIconPackStyle.ORIGINAL,
     val statusBarMode: ZenStatusBarMode = ZenStatusBarMode.ZENUI_CUSTOM,
     val clockStyle: ZenClockStyle = ZenClockStyle.STACKED_EDITORIAL,
     val doubleTapAction: HomeDoubleTapAction = HomeDoubleTapAction.LOCK_SCREEN,
-    val showLockScreenOnLaunch: Boolean = false,
+    val showLockScreenOnLaunch: Boolean = true,
+    val fingerprintGestureMode: FingerprintGestureMode = FingerprintGestureMode.SCROLL_SCREEN,
     val wallpaper: ZenWallpaper = ZenWallpaper.ASUS_HORIZON,
     val systemMode: AsusSystemMode = AsusSystemMode.DYNAMIC,
     val gridColumns: Int = 4,
@@ -155,7 +162,7 @@ data class LauncherPreferences(
     val use24HourClock: Boolean = false,
     val showAppIcons: Boolean = true,
     val monochromeIcons: Boolean = false,
-    val edgeToolEnabled: Boolean = true,
+    val edgeToolEnabled: Boolean = false,
     val edgeToolSide: EdgeToolSide = EdgeToolSide.RIGHT,
     val dailyIntention: String = "",
     val pinnedPackages: List<String> = emptyList(),

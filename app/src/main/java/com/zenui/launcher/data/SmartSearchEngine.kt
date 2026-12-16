@@ -121,7 +121,11 @@ object SmartSearchEngine {
 
         val parser = MathParser(normalized)
         val result = runCatching { parser.parse() }.getOrNull() ?: return null
-        val formatted = result.stripTrailingZeros().toPlainString()
+        val formatted = if (result.compareTo(BigDecimal.ZERO) == 0) {
+            "0"
+        } else {
+            result.stripTrailingZeros().toPlainString()
+        }
         if (formatted.length > 18) return null
         return SmartMathResult(expression = rawQuery.trim(), formattedResult = formatted)
     }

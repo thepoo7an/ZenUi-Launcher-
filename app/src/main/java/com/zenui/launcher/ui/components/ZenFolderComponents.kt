@@ -52,8 +52,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -73,15 +75,30 @@ fun ZenFolderTile(
     folder: ZenFolder,
     iconShape: ZenIconShape,
     iconPackStyle: ZenIconPackStyle,
-    tileSize: Dp = 54.dp,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    tileSize: Dp = 54.dp,
+    useLightForeground: Boolean = true
 ) {
     val shape = zenIconShape(iconShape)
     val previewApps = remember(folder.apps) { folder.apps.take(4) }
     val miniSize = (tileSize - 18.dp) / 2
     val isGlass = iconPackStyle == ZenIconPackStyle.TRANSLUCENT || iconPackStyle == ZenIconPackStyle.FROSTED_TINT
     val primaryColor = MaterialTheme.colorScheme.primary
+    val labelStyle = if (useLightForeground) {
+        MaterialTheme.typography.bodySmall.copy(
+            shadow = Shadow(
+                color = Color.Black.copy(alpha = 0.62f),
+                offset = Offset(0f, 1.5f),
+                blurRadius = 4f
+            )
+        )
+    } else {
+        MaterialTheme.typography.bodySmall
+    }
+    val labelColor = if (useLightForeground) Color.White else MaterialTheme.colorScheme.onBackground
+    val emptyIconTint = if (useLightForeground) Color.White.copy(alpha = 0.90f)
+    else MaterialTheme.colorScheme.onSurfaceVariant
 
     Column(
         modifier = modifier
@@ -103,9 +120,11 @@ fun ZenFolderTile(
                             .background(
                                 Brush.linearGradient(
                                     colors = listOf(
-                                        Color.White.copy(alpha = 0.24f),
-                                        MaterialTheme.colorScheme.surface.copy(alpha = 0.20f),
-                                        Color.White.copy(alpha = 0.08f)
+                                        if (useLightForeground) Color.White.copy(alpha = 0.24f)
+                                        else MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
+                                        MaterialTheme.colorScheme.surface.copy(alpha = if (useLightForeground) 0.20f else 0.72f),
+                                        if (useLightForeground) Color.White.copy(alpha = 0.08f)
+                                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.60f)
                                     )
                                 )
                             )
@@ -113,7 +132,8 @@ fun ZenFolderTile(
                                 width = 1.dp,
                                 brush = Brush.linearGradient(
                                     colors = listOf(
-                                        Color.White.copy(alpha = 0.58f),
+                                        if (useLightForeground) Color.White.copy(alpha = 0.58f)
+                                        else MaterialTheme.colorScheme.outline.copy(alpha = 0.45f),
                                         primaryColor.copy(alpha = 0.35f)
                                     )
                                 ),
@@ -121,10 +141,14 @@ fun ZenFolderTile(
                             )
                     } else {
                         Modifier
-                            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.68f))
+                            .background(
+                                if (useLightForeground) Color.White.copy(alpha = 0.22f)
+                                else MaterialTheme.colorScheme.surface.copy(alpha = 0.84f)
+                            )
                             .border(
-                                width = 1.dp,
-                                color = primaryColor.copy(alpha = 0.45f),
+                                width = 0.75.dp,
+                                color = if (useLightForeground) Color.White.copy(alpha = 0.34f)
+                                else MaterialTheme.colorScheme.outline.copy(alpha = 0.35f),
                                 shape = shape
                             )
                     }
@@ -136,7 +160,7 @@ fun ZenFolderTile(
                 Icon(
                     imageVector = Icons.Outlined.Folder,
                     contentDescription = folder.name,
-                    tint = primaryColor,
+                    tint = emptyIconTint,
                     modifier = Modifier.size(24.dp)
                 )
             } else {
@@ -166,8 +190,8 @@ fun ZenFolderTile(
 
         Text(
             text = folder.name,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onBackground,
+            style = labelStyle,
+            color = labelColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center

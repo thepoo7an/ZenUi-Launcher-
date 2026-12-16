@@ -18,6 +18,7 @@ import com.zenui.launcher.model.AsusSystemMode
 import com.zenui.launcher.model.ControlCenterState
 import com.zenui.launcher.model.DesktopGridItem
 import com.zenui.launcher.model.EdgeToolSide
+import com.zenui.launcher.model.FingerprintGestureMode
 import com.zenui.launcher.model.FocusSessionState
 import com.zenui.launcher.model.HomeDoubleTapAction
 import com.zenui.launcher.model.InstalledApp
@@ -31,6 +32,7 @@ import com.zenui.launcher.model.ZenIconShape
 import com.zenui.launcher.model.ZenStatusBarMode
 import com.zenui.launcher.model.ZenThemeStyle
 import com.zenui.launcher.model.ZenWallpaper
+import com.zenui.launcher.service.ZenFingerprintGestureService
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,7 +40,11 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.util.UUID
@@ -71,7 +77,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val isLoadingApps = MutableStateFlow(true)
     private val searchQueryFlow = MutableStateFlow("")
     private val selectedCategoryFlow = MutableStateFlow(AppCategory.ALL)
-    private val controlCenterFlow = MutableStateFlow(systemRepo.readSnapshot())
+    private val controlCenterFlow = MutableStateFlow(ControlCenterState())
 
     private val _isControlCenterOpen = MutableStateFlow(false)
     val isControlCenterOpen: StateFlow<Boolean> = _isControlCenterOpen.asStateFlow()
@@ -118,17 +124,28 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val _focusSession = MutableStateFlow(FocusSessionState())
     val focusSession: StateFlow<FocusSessionState> = _focusSession.asStateFlow()
 
+    private val _isVolumeHudVisible = MutableStateFlow(false)
+    val isVolumeHudVisible: StateFlow<Boolean> = _isVolumeHudVisible.asStateFlow()
+
+    private val _volumeHudToken = MutableStateFlow(0L)
+    val volumeHudToken: StateFlow<Long> = _volumeHudToken.asStateFlow()
+
     private var focusTickerJob: Job? = null
+    private var refreshStatusJob: Job? = null
+    private var refreshAppsJob: Job? = null
 
     private val filterFlow = combine(searchQueryFlow, selectedCategoryFlow) { q, cat -> q to cat }
 
-    val uiState: StateFlow<LauncherUiState> = combine(
+    /**
+     * App list enrichment & sorting runs strictly when apps, preferences, or search filter change
+     * — NEVER on battery/volume/brightness ticks — keeping Snapdragon 625 idle CPU at ~0%.
+     */
+    private val baseLayoutFlow = combine(
         rawInstalledApps,
         prefsRepo.preferencesFlow,
-        controlCenterFlow,
         filterFlow,
         isLoadingApps
-    ) { rawApps, prefs, ccState, (query, category), loading ->
+    ) { rawApps, prefs, (query, category), loading ->
         val pinnedSet = prefs.pinnedPackages.toSet()
         val dockSet = prefs.dockPackages.toSet()
         val edgeSet = prefs.edgeToolPackages.toSet()
@@ -186,7 +203,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         LauncherUiState(
             isLoading = loading,
             preferences = prefs,
-            controlCenter = ccState,
             allApps = enrichedApps,
             desktopItems = desktopItems,
             folders = resolvedFolders,
@@ -200,6 +216,13 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             smartMathResult = SmartSearchEngine.evaluateMath(trimmedQuery),
             smartSettings = SmartSearchEngine.matchSettings(trimmedQuery)
         )
+    }.flowOn(kotlinx.coroutines.Dispatchers.Default)
+
+    val uiState: StateFlow<LauncherUiState> = combine(
+        baseLayoutFlow,
+        controlCenterFlow
+    ) { layoutState, ccState ->
+        layoutState.copy(controlCenter = ccState)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
@@ -208,10 +231,23 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     init {
         refreshInstalledApps()
+        refreshSystemStatus()
         observePackageBroadcasts()
         observeSystemControlBroadcasts()
         seedDefaultLayoutOnce()
         checkInitialLockScreen()
+        syncFingerprintGestureMode()
+    }
+
+    private fun syncFingerprintGestureMode() {
+        viewModelScope.launch {
+            prefsRepo.preferencesFlow
+                .map { it.fingerprintGestureMode }
+                .distinctUntilChanged()
+                .collect { mode ->
+                    ZenFingerprintGestureService.updateActiveMode(mode)
+                }
+        }
     }
 
     private fun checkInitialLockScreen() {
@@ -226,13 +262,23 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     private fun observePackageBroadcasts() {
         viewModelScope.launch {
-            appsRepo.observePackageChanges().collect { refreshInstalledApps() }
+            appsRepo.observePackageChanges()
+                .conflate()
+                .collect {
+                    delay(1_200L)
+                    refreshInstalledApps()
+                }
         }
     }
 
     private fun observeSystemControlBroadcasts() {
         viewModelScope.launch {
-            systemRepo.observeSystemEvents().collect { refreshSystemStatus() }
+            systemRepo.observeSystemEvents()
+                .conflate()
+                .collect {
+                    refreshSystemStatus()
+                    delay(2_000L)
+                }
         }
     }
 
@@ -293,15 +339,24 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun refreshInstalledApps() {
-        viewModelScope.launch {
-            isLoadingApps.value = true
+        refreshAppsJob?.cancel()
+        refreshAppsJob = viewModelScope.launch {
+            if (rawInstalledApps.value.isEmpty()) {
+                isLoadingApps.value = true
+            }
             rawInstalledApps.value = appsRepo.loadLaunchableApps()
             isLoadingApps.value = false
         }
     }
 
     fun refreshSystemStatus() {
-        controlCenterFlow.value = systemRepo.readSnapshot(_windowBrightness.value)
+        refreshStatusJob?.cancel()
+        refreshStatusJob = viewModelScope.launch {
+            val snapshot = systemRepo.readSnapshotAsync(_windowBrightness.value)
+            if (snapshot != controlCenterFlow.value) {
+                controlCenterFlow.value = snapshot
+            }
+        }
     }
 
     fun openControlCenter() {
@@ -451,6 +506,24 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         controlCenterFlow.value = controlCenterFlow.value.copy(mediaVolumeFraction = clamped)
     }
 
+    fun onHardwareVolumeKey(volumeUp: Boolean) {
+        val nextFraction = systemRepo.adjustMediaVolumeByStep(if (volumeUp) 1 else -1)
+        controlCenterFlow.value = controlCenterFlow.value.copy(mediaVolumeFraction = nextFraction)
+        _volumeHudToken.value = _volumeHudToken.value + 1L
+        _isVolumeHudVisible.value = true
+    }
+
+    fun onVolumeHudDragged(fraction: Float) {
+        val clamped = fraction.coerceIn(0f, 1f)
+        systemRepo.setMediaVolume(clamped)
+        controlCenterFlow.value = controlCenterFlow.value.copy(mediaVolumeFraction = clamped)
+        _volumeHudToken.value = _volumeHudToken.value + 1L
+    }
+
+    fun hideVolumeHud() {
+        _isVolumeHudVisible.value = false
+    }
+
     fun onToggleFlashlight() {
         val toggled = systemRepo.toggleFlashlight()
         if (!toggled) {
@@ -485,6 +558,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun openBatterySaverSettings() = systemRepo.openBatterySaverSettings()
     fun openAirplaneSettings() = systemRepo.openAirplaneSettings()
     fun openSystemSettings() = systemRepo.openSystemSettings()
+    fun openAccessibilitySettings() = systemRepo.openAccessibilitySettings()
     fun openSettingsAction(action: String) = systemRepo.openSettingsAction(action)
     fun openWebSearch(query: String) = systemRepo.openWebSearch(query)
 
@@ -687,6 +761,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun setEdgeToolSide(side: EdgeToolSide) {
         viewModelScope.launch { prefsRepo.setEdgeToolSide(side) }
+    }
+
+    fun setFingerprintGestureMode(mode: FingerprintGestureMode) {
+        ZenFingerprintGestureService.updateActiveMode(mode)
+        viewModelScope.launch { prefsRepo.setFingerprintGestureMode(mode) }
     }
 
     fun clearSnackbarMessage() {

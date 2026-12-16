@@ -47,7 +47,8 @@ object DynamicMonetExtractor {
         return withContext(Dispatchers.Default) {
             val extracted = runCatching {
                 val opts = BitmapFactory.Options().apply {
-                    inSampleSize = 16
+                    inScaled = false
+                    inSampleSize = 12
                     inPreferredConfig = android.graphics.Bitmap.Config.RGB_565
                 }
                 val bitmap = BitmapFactory.decodeResource(context.resources, drawableRes, opts)
